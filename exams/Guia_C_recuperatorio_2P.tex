@@ -1,0 +1,538 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{fontspec}
+\usepackage{amsmath,amssymb}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{fancyhdr}
+\usepackage[most]{tcolorbox}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xcolor}
+
+\setmainfont{TeX Gyre Pagella}
+\newfontfamily\symb{DejaVu Sans}
+\definecolor{tinta}{HTML}{2147A8}
+\definecolor{lapiz}{HTML}{C2412D}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small Aprendizaje Automático}
+\rhead{\small Guía C: recuperatorio del 2do parcial}
+\cfoot{\small\thepage}
+
+\newcommand{\estrella}[1]{{\symb\color{tinta}#1}}
+\newcommand{\uno}{\estrella{★}}
+\newcommand{\dos}{\estrella{★★}}
+\newcommand{\tres}{\estrella{★★★}}
+\newcommand{\ejercicio}[3]{\bigskip\noindent{\large\bfseries Ejercicio #1}\quad #2\quad{\small\itshape #3}\par\smallskip}
+\newtcolorbox{enel2p}{colback=lapiz!6,colframe=lapiz,boxrule=0.6pt,arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt,fontupper=\small}
+\newtcolorbox{nota}{colback=tinta!5,colframe=tinta,boxrule=0.6pt,arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt,fontupper=\small}
+\setlist[enumerate,1]{label=\alph*),leftmargin=*,itemsep=3pt}
+
+\begin{document}
+
+\begin{center}
+{\LARGE\bfseries Guía C: recuperatorio del 2do parcial}\\[4pt]
+{\large Aprendizaje Automático, 2C 2026}\\[2pt]
+{\small Hecha a medida a partir de tu 2P corregido (6/11, nota 3,27). Recuperatorio: viernes 20/11.}
+\end{center}
+
+\begin{nota}
+\textbf{Cómo usar esta guía.} Son siete ejercicios, uno por cada ejercicio del 2P, en el orden
+en que conviene estudiarlos (más puntos por hora primero). El profesor ya mostró en el
+recuperatorio del 1P que repite la estructura con otros números: cada ejercicio de acá es
+el del parcial \emph{con un giro}.
+\begin{itemize}[leftmargin=*,itemsep=1pt]
+\item Los incisos están armados \textbf{como una construcción}: cada uno es un paso de la
+derivación y usa el anterior. Si un paso no sale, el plan (\texttt{tutor/plan\_recup\_2P\_guia\_C.md})
+te dice qué movida va y te deja el esqueleto con huecos.
+\item El recuadro rojo dice qué pasó en tu parcial. Es el paso que hay que dejar de errar.
+\item Dificultad: \uno{} directo, \dos{} desarrollo, \tres{} nivel parcial.
+\item Al final están los \textbf{resultados} con el número de cada paso y una línea de por qué. Se
+contrasta con eso, no se lee antes.
+\item Después del 7 hay una sección \textbf{Extra} (8–10) con lo que está en las clases y el 2P no preguntó.
+\end{itemize}
+\end{nota}
+
+\noindent\textbf{Notación.} $\phi_\theta(y)$ es la densidad normal con $\theta=(\mu,\sigma^2)$;
+$\sigma(z)=e^z/(1+e^z)$; $\pi_k=P(G=k)$; $\delta_k(x)=x^T\Sigma^{-1}\mu_k-\tfrac12\mu_k^T\Sigma^{-1}\mu_k+\log\pi_k$.
+
+% ============================================================
+\ejercicio{1}{\dos}{Cátedra, clase 8 §5–§7 · ESL 8.5 · espejo del 2P ej.\ 5 (1,5 pts)}
+
+\begin{enel2p}
+\textbf{En el 2P:} a), b) y c) en blanco (no llegaste a estudiarlo). En d) dijiste
+``por el costo computacional'': el problema no es el costo, es que \emph{el log de una suma no se separa}.
+Y llamaste ``variable latente'' a la probabilidad de pertenecer, que es $\hat\gamma_i$, no $\Delta_i$.
+Es el ejercicio que más puntos te devuelve: es una receta de 10 minutos.
+\end{enel2p}
+
+Se modelan $y_1,\dots,y_N$ con una mezcla de dos gaussianas
+\[
+g_Y(y)=(1-\pi)\,\phi_{\theta_1}(y)+\pi\,\phi_{\theta_2}(y),\qquad \sigma_1^2=\sigma_2^2=1\ \text{conocidas}.
+\]
+Datos: $y=(0,\ 1,\ 3)$. Parámetros actuales: $\mu_1=0$, $\mu_2=2$, $\pi=0{,}5$.
+Podés usar $e^{-2}\approx0{,}135$ y $e^{-4}\approx0{,}018$.
+
+\begin{enumerate}
+\item \textbf{Si viéramos las etiquetas.} Sea $\Delta_i\in\{0,1\}$ ($\Delta_i=1$ si $y_i$ vino de la
+componente 2). La log-verosimilitud completa es
+\[
+\ell_0=\sum_i\big[(1-\Delta_i)\log\phi_{\theta_1}(y_i)+\Delta_i\log\phi_{\theta_2}(y_i)\big]
++\sum_i\big[(1-\Delta_i)\log(1-\pi)+\Delta_i\log\pi\big].
+\]
+Derivá respecto de $\mu_2$ e igualá a 0. Mostrá que $\hat\mu_2$ es el promedio de los $y_i$ con
+$\Delta_i=1$. Derivá respecto de $\pi$ y mostrá que $\hat\pi=\frac1N\sum\Delta_i$.
+Con $\Delta=(0,0,1)$, calculá $\hat\mu_1,\hat\mu_2,\hat\pi$.
+\item \textbf{Las etiquetas no se ven.} Escribí $\gamma_i=P(\Delta_i=1\mid y_i)$ por Bayes. ¿Qué
+pone el prior y qué pone la verosimilitud?
+\item Mostrá que
+$\log\dfrac{\gamma_i}{1-\gamma_i}=\log\dfrac{\pi}{1-\pi}+\dfrac{(y_i-\mu_1)^2-(y_i-\mu_2)^2}{2}$
+y que con estos parámetros vale $2y_i-2$. ¿Qué tipo de función de $y$ es? ¿Dónde lo viste antes?
+\item \textbf{Paso E.} Calculá $\hat\gamma_1,\hat\gamma_2,\hat\gamma_3$.
+\item \textbf{Paso M.} Actualizá $\mu_1,\mu_2,\pi$: son las fórmulas de a) con $\Delta_i$ reemplazado
+por $\hat\gamma_i$.
+\item Interpretá $\hat\gamma_2$. ¿Por qué da exactamente $\pi$? Comparando con a), ¿hacia dónde
+se corrieron las medias y por qué?
+\item \textbf{Giro de prior.} Con $\pi=0{,}8$ (mismas medias), ¿cuánto vale $\hat\gamma_2$? Casi sin cuentas.
+\item En dos líneas: ¿por qué no se maximiza directamente
+$\ell(\theta)=\sum_i\log g_Y(y_i)$? ¿Qué es la variable latente y qué es $\hat\gamma_i$?
+\end{enumerate}
+
+% ============================================================
+\ejercicio{2}{\dos}{Propio · clase 6 §3 y §5 · espejo del 2P ej.\ 7 (1 pt)}
+
+\begin{enel2p}
+\textbf{En el 2P:} en a) escribiste $\delta_1-\delta_2$ y no lo igualaste a 0 ni pusiste números.
+En b) se perdió (muy probablemente) el término $-\tfrac12\mu_2^T\Sigma^{-1}\mu_2$, y eso dio vuelta
+la clase. En c) dijiste ``coincide'' por arrastre y dibujaste los ejes con la misma escala. En d)
+pusiste $\log 0{,}2>\log 0{,}8$. Ninguno es de concepto: son cuentas. Se arregla haciendo la cuenta entera una vez.
+\end{enel2p}
+
+Dos clases en $\mathbb R^2$ con $\mu_1=(0,0)^T$, $\mu_2=(2,1)^T$ y covarianza común
+$\Sigma=\begin{pmatrix}1&0\\0&4\end{pmatrix}$.
+
+\begin{enumerate}
+\item Calculá $\Sigma^{-1}$, $\Sigma^{-1}\mu_2$ y $\mu_2^T\Sigma^{-1}\mu_2$. Escribí $\delta_1(x)$ y
+$\delta_2(x)$ con $\pi_1=\pi_2$. ¿Qué queda de $\delta_1$ si $\mu_1=0$?
+\item Escribí la frontera $\delta_1(x)=\delta_2(x)$ como $a\,x_1+b\,x_2=c$ con números enteros.
+\item Clasificá $x_0=(0{,}25;\ 3)^T$. Calculá $\delta_1(x_0)-\delta_2(x_0)$ con su signo.
+\item Clasificá $x_0$ por el centroide más cercano en distancia euclídea. ¿Coincide con c)?
+Calculá las distancias de Mahalanobis $d_M^2(x_0,\mu_k)=(x_0-\mu_k)^T\Sigma^{-1}(x_0-\mu_k)$ y
+verificá que $\delta_1-\delta_2=\tfrac12\big[d_M^2(x_0,\mu_2)-d_M^2(x_0,\mu_1)\big]$. Explicá la
+diferencia en una línea mirando qué coordenada tiene varianza 4.
+\item Con $\pi_1=0{,}3$, $\pi_2=0{,}7$: ¿cambia la clasificación de $x_0$? Antes de calcular, decí
+el signo de $\log(0{,}3/0{,}7)$.
+\item ¿A partir de qué $\pi_1$ el punto $x_0$ pasa a la clase 2?
+\end{enumerate}
+
+% ============================================================
+\ejercicio{3}{\uno}{ESL 4.4.5 · clase 6 §7 y §9 · espejo del 2P ej.\ 6 (1,5 pts)}
+
+\begin{enel2p}
+\textbf{En el 2P:} 4 de 6. Fallaste la 1 (``LDA no produce log-odds'': sí, Bayes da el posterior,
+y su log-odds es lineal) y la 5 (pusiste que LDA es más robusto a outliers lejanos: es al revés).
+\end{enel2p}
+
+Indicá V o F. Justificá las falsas en una línea.
+\begin{enumerate}[label=\arabic*.]
+\item En LDA, $\log\frac{P(G=1\mid x)}{P(G=2\mid x)}$ es lineal en $x$ porque, al tener $\Sigma$
+común, se cancela $x^T\Sigma^{-1}x$. En QDA es cuadrático.
+\item La regresión logística supone que $X\mid G$ es normal.
+\item LDA estima sus parámetros maximizando la verosimilitud condicional $\prod_i P(g_i\mid x_i)$.
+\item Si las clases son separables, la MV de la logística no existe (los coeficientes divergen), pero
+LDA igual da una frontera finita.
+\item Un punto mal etiquetado muy lejos de la frontera mueve más la frontera de la logística que la de LDA.
+\item Si $X\mid G$ es normal con $\Sigma$ común, la logística estima con menor varianza que LDA.
+\item LDA y la logística tienen la misma forma del log-odds, pero en general dan coeficientes distintos.
+\item Con un LDA entrenado se pueden simular pares $(x,g)$ nuevos; con una logística no.
+\end{enumerate}
+
+% ============================================================
+\ejercicio{4}{\dos}{Propio · clase 7 §4 · Guía A 16 · Guía B 18 · espejo del 2P ej.\ 4 (2 pts)}
+
+\begin{enel2p}
+\textbf{En el 2P:} a) bien (derivaste e igualaste a 0). b) mal: perdiste el signo y pusiste
+$N\bar x$ donde iba $S$. c) en blanco, y eso arrastró todo. d) abriste el cuadrado sin sumar y
+restar $E[\hat\beta]$ (es tu entrada del diario ``Guía B 19 a''). e) solo cualitativo. f) en blanco.
+Acá el giro es que se encoge hacia $b_0$ en vez de hacia 0; con $b_0=0$ es tu parcial.
+\end{enel2p}
+
+Modelo $y_i=\beta x_i+\varepsilon_i$, $i=1,\dots,N$, con $x_i$ \textbf{fijos} y $\varepsilon_i$
+independientes, de media 0 y varianza $\sigma^2$. Sea $S=\sum_i x_i^2$. Para $\lambda\ge0$ y un
+número fijo $b_0$ se estima $\beta$ minimizando
+\[
+\sum_i (y_i-\beta x_i)^2+\lambda(\beta-b_0)^2 .
+\]
+\begin{enumerate}
+\item Derivá e igualá a 0. Mostrá que $\hat\beta_\lambda=\dfrac{\sum_i x_iy_i+\lambda b_0}{S+\lambda}$
+y justificá que es un mínimo.
+\item Calculá $E[\hat\beta_\lambda]$ y el sesgo $E[\hat\beta_\lambda]-\beta$. Usá que los $x_i$ y $b_0$
+son constantes.
+\item Calculá $\operatorname{Var}(\hat\beta_\lambda)$. ¿Suma algo $b_0$?
+\item Escribí el ECM $E[(\hat\beta_\lambda-\beta)^2]$ \emph{a partir de b) y c)}: sumá y restá
+$E[\hat\beta_\lambda]$ y decí en una línea por qué muere el término cruzado.
+\item ¿Qué pasa con sesgo, varianza y ECM si $\lambda=0$? ¿Y si $\lambda\to\infty$?
+\item Encontrá el $\lambda^*$ que minimiza el ECM. ¿Depende de los $x_i$? ¿Se puede usar en la
+práctica? ¿Qué pasa si $b_0=\beta$?
+\item Con $S=5$, $\sigma^2=2$, $\beta=1{,}5$ y $b_0=0{,}5$: calculá $\lambda^*$ y compará el ECM
+de $\lambda^*$ con el de $\lambda=0$.
+\end{enumerate}
+
+% ============================================================
+\ejercicio{5}{\dos}{Cátedra, clase 6 §6 y §8 · Guía B 11, 14 · espejo del 2P ej.\ 3 (2 pts)}
+
+\begin{enel2p}
+\textbf{En el 2P:} en a) dijiste ``la hessiana es $W$ y el gradiente $\hat p$'': nombraste
+ingredientes, no las piezas del paso $\theta-H^{-1}\nabla$. En b) pusiste $1/(\partial f/\partial x)$,
+que es Newton en 1D, no descenso por gradiente. En c) la idea iba bien, pero contestaste el costo y
+no la dirección ni la magnitud.
+\end{enel2p}
+
+Logística en 1D sin intercepto, $p_i=\sigma(\beta x_i)$, con datos
+$x=(-2,-1,1,2)$ e $y=(0,1,0,1)$.
+
+\begin{enumerate}
+\item Escribí $\ell(\beta)$, $\ell'(\beta)=\sum_i x_i(y_i-p_i)$ y $\ell''(\beta)$.
+\item \textbf{Newton.} Optimizar es buscar la raíz de $\ell'$. Escribí el paso de Newton en 1D.
+Después, en la versión matricial
+$\beta^{(\tau+1)}=\beta^{(\tau)}+(X^TW X)^{-1}X^T(y-\hat p)$, señalá cuál pieza es $\nabla\ell$ y
+cuál es el hessiano. ¿Por qué hay un $+$ si Newton es ``$\theta-H^{-1}\nabla$''?
+\item Desde $\beta^{(0)}=0$: calculá $\ell'(0)$, $\ell''(0)$ y $\beta^{(1)}$.
+\item \textbf{Descenso por gradiente} sobre $-\ell(\beta)$ con $\eta=0{,}1$: escribí la regla (en 1D y
+matricial) y calculá $\beta^{(1)}$ desde 0.
+\item Completá la tabla: para cada método, la \emph{dirección} del paso, quién fija la
+\emph{magnitud}, el \emph{costo por iteración} (con $N$ datos y $p$ coeficientes) y cuántas
+iteraciones suele necesitar.
+\item Si $y=(0,0,1,1)$ (separables), ¿qué le pasa a $\ell'(\beta)$ y a $\ell''(\beta)$ cuando
+$\beta\to\infty$? ¿Converge Newton?
+\end{enumerate}
+
+% ============================================================
+\ejercicio{6}{\uno}{Ball et al.\ · ESL 7.10.2 · Guía B 22, 23 · espejo del 2P ej.\ 1 (1 pt)}
+
+\begin{enel2p}
+\textbf{En el 2P:} 3 de 4. Fallaste la situación 4: usaste el test de permutación como
+acusación (``los delata''). Un test de permutación \emph{del procedimiento completo} con media nula
+igual a la tasa base \textbf{absuelve} al procedimiento.
+\end{enel2p}
+
+Para cada situación: ¿hay \emph{double dipping} (Sí/No)? Justificá en una oración. En las de
+permutación, nombrá los tres números que usás.
+\begin{enumerate}[label=\arabic*.]
+\item 200 pacientes, 50\,\% enfermos. Eligen el $k$ de un $k$-NN con validación cruzada de 10 folds
+y reportan como desempeño final el mejor error de CV, el del $k$ elegido.
+\item 200 pacientes y 5000 genes. Dentro de cada fold de entrenamiento seleccionan los 20 genes
+más correlacionados con $y$, entrenan, y evalúan en el fold que quedó afuera.
+\item 120 pacientes (60/60), 300 variables. Obtienen 80\,\% de acierto. El test de permutación
+del procedimiento completo da una media nula de 71\,\% y el 95\,\% de los valores por debajo de 78\,\%.
+\item 120 pacientes (60/60). Obtienen 55\,\%. El test de permutación del procedimiento completo da
+media nula 50\,\% y el 95\,\% por debajo de 57\,\%. ¿Hay double dipping? ¿El resultado es significativo?
+\end{enumerate}
+
+% ============================================================
+\ejercicio{7}{\uno}{Saeb et al.\ (2017) · Guía B 22 c, 23 · espejo del 2P ej.\ 2 (1 pt)}
+
+\begin{enel2p}
+\textbf{En el 2P:} b) bien. En a) marcaste las dos opciones de \emph{pronóstico} con
+``obligatoriamente'' y dejaste la de diagnóstico. La regla de Saeb no es ``siempre por sujeto'':
+es \textbf{que la validación imite el uso real}.
+\end{enel2p}
+
+\begin{enumerate}
+\item Una app quiere detectar depresión en \emph{usuarios nuevos} a partir de dos semanas de datos del
+celular. Hay 40 sujetos con 300 registros cada uno. ¿Qué validación corresponde?
+(1) Record-wise, porque usa más registros. (2) Subject-wise: ningún sujeto de test aparece en
+entrenamiento. (3) Leave-one-record-out. (4) Da igual: con 12\,000 registros convergen.
+\item Un \emph{modelo personal} predice el estado de mañana de un paciente a partir de su propio
+historial. ¿Qué esquema imita el uso real? ¿Tiene sentido exigir subject-wise?
+\item V o F: (i) record-wise subestima el error porque el clasificador aprende a reconocer
+\emph{al sujeto} en vez de su estado; (ii) al aumentar el número de sujetos, record-wise converge al
+error real; (iii) subject-wise sigue de cerca al error real.
+\end{enumerate}
+
+% ============================================================
+\newpage
+\begin{center}
+\rule{0.6\linewidth}{0.6pt}\\[6pt]
+{\Large\bfseries Extra}\\[2pt]
+{\small Lo que está en las clases y el 2P no preguntó}\\[2pt]
+\rule{0.6\linewidth}{0.6pt}
+\end{center}
+
+\begin{nota}
+Tres ejercicios para cuando los siete de arriba estén cerrados. Cada uno junta varios temas
+que el 2P no tocó: \emph{qué error estima qué} (8), lo que queda de clasificadores lineales (9) y
+V/F de PCA y EM (10). Las cuentas son chicas; lo que se evalúa es saber \emph{por qué}.
+
+\textbf{Notación} (clase 7 §5): $\overline{\mathrm{err}}$ error de entrenamiento; $\mathrm{Err}_\tau$ error de test
+del modelo entrenado con \emph{este} conjunto $\tau$; $\mathrm{Err}_{\text{in}}$ mismos $x_i$, respuestas nuevas;
+$\mathrm{Err}=E_\tau[\mathrm{Err}_\tau]$. $d_j$ son los valores singulares de $\mathbf X=\mathbf U\mathbf D\mathbf V^T$.
+El $\lambda$ de Ridge es el $\alpha$ de la clase 7. Odds $=P/(1-P)$.
+\end{nota}
+
+% ============================================================
+\ejercicio{8}{\dos}{Cátedra, clase 7 §4–§6 · ESL 7.4–7.5, 7.10 · Guía B 19, 20, 21}
+
+Ajuste lineal $\hat{\mathbf y}=\mathbf H\mathbf y$ con $\mathbf H$ que \textbf{no depende de} $\mathbf y$,
+$x_i$ fijos y $\operatorname{Cov}(\mathbf y)=\sigma^2\mathbf I$. Definimos $\mathrm{df}=\operatorname{tr}\mathbf H$.
+
+\begin{enumerate}
+\item Mostrá que $\operatorname{Cov}(\hat y_i,y_i)=H_{ii}\sigma^2$ y, por lo tanto,
+$\sum_i\operatorname{Cov}(\hat y_i,y_i)=\sigma^2\,\mathrm{df}$. ¿Dónde usaste que $\mathbf H$ no depende de $\mathbf y$?
+\item Para OLS, $\mathbf H=\mathbf X(\mathbf X^T\mathbf X)^{-1}\mathbf X^T$ con $p$ columnas. Mostrá que
+$\mathrm{df}=p$. Concluí que el optimismo $\omega=\tfrac2N\sum_i\operatorname{Cov}(\hat y_i,y_i)$ vale $2p\sigma^2/N$
+y que el promedio de $\operatorname{Var}(\hat y_i)$ sobre los puntos de entrenamiento es $\sigma^2p/N$.
+\item Datos: $N=50$, $p=5$, $\mathbf X$ e $\mathbf y$ centradas (sin columna de unos), $\hat\sigma^2=4$
+estimado aparte. OLS da $\overline{\mathrm{err}}=3{,}2$. Calculá su $C_p$.
+\item Ridge con $\lambda=10$ sobre los mismos datos, con $d_j^2=(40,\,20,\,10,\,5,\,5)$: calculá
+$\mathrm{df}(\lambda)=\sum_j d_j^2/(d_j^2+\lambda)$. Ridge da $\overline{\mathrm{err}}=3{,}5$. Calculá su
+$C_p$. ¿Cuál elegís? Justificá en una línea.
+\item V o F, una línea cada una:
+\begin{enumerate}[label=(\roman*)]
+\item La validación cruzada estima el error de test del modelo final entrenado con todos los datos
+($\mathrm{Err}_\tau$).
+\item $C_p$ estima $\mathrm{Err}_{\text{in}}$: error con los mismos $x_i$ y respuestas $y$ nuevas.
+\item Si $\lambda$ se eligió por CV mirando $\mathbf y$, la fórmula de $C_p$ con
+$\mathrm{df}=\operatorname{tr}\mathbf H_\lambda$ sigue valiendo tal cual.
+\item Con $K=2$ y una curva de aprendizaje empinada en $N/2$, la CV tiende a \emph{sobre}estimar el error.
+\item $\mathrm{df}(\lambda)$ de Ridge es la cantidad de coeficientes distintos de cero.
+\end{enumerate}
+\end{enumerate}
+
+% ============================================================
+\ejercicio{9}{\dos}{ESL 4.2, 4.3, 4.4.1–4.4.2 · clase 6 §1, §5, §9}
+
+\begin{enumerate}
+\item \textbf{Parámetros.} $K=3$ clases, $p=4$ variables. ¿Cuántos parámetros definen las fronteras
+de LDA? ¿Y las de QDA? (Contá cuántos números tiene $\delta_k(x)-\delta_K(x)$ en cada caso, para las
+$K-1$ comparaciones contra una clase de referencia.) Si una clase tiene $N_k=4$ observaciones, ¿qué le
+pasa a $\hat\Sigma_k$ y por qué?
+\item \textbf{Odds ratio.} Una logística da $\hat\beta_1=0{,}69$ ($e^{0{,}69}\approx2$). Un colega
+dice: ``sumar 1 a $x_1$ duplica la probabilidad de la clase 1''. Calculá la probabilidad nueva si
+la de partida era $0{,}5$ y si era $0{,}8$. ¿Qué es lo que se duplica?
+\item \textbf{IRLS.} Con los pesos $\mathbf W=\operatorname{diag}(p_i(1-p_i))$ (acá $p_i$ es la probabilidad
+ajustada del dato $i$; no confundir con la $\mathbf W$ intra-clase de Fisher) y la respuesta ajustada
+$\mathbf z=\mathbf X\beta^{\text{old}}+\mathbf W^{-1}(\mathbf y-\mathbf p)$, mostrá que
+$(\mathbf X^T\mathbf W\mathbf X)^{-1}\mathbf X^T\mathbf W\mathbf z$ es exactamente el paso de Newton del
+ejercicio 5. ¿Qué problema de mínimos cuadrados resuelve cada iteración?
+\item Tres observaciones tienen $p_i=0{,}5$, $0{,}9$ y $0{,}99$. Calculá sus pesos $W_{ii}$. ¿Cuál
+manda en el ajuste ponderado? ¿Por qué?
+\item V o F, una línea cada una:
+\begin{enumerate}[label=(\roman*)]
+\item Con $K=3$ clases separables y ordenadas sobre una recta, la regresión lineal sobre
+indicadoras siempre las clasifica bien.
+\item Con $K=3$ y $p=10$, para clasificar con LDA alcanza con mirar los datos proyectados en un
+subespacio de dimensión 2.
+\item Si se esferizan los datos con la $\Sigma$ común ($\Sigma=\mathbf U\mathbf D\mathbf U^T$), LDA clasifica
+en el centroide más cercano en distancia euclídea, cualesquiera sean los $\pi_k$.
+\end{enumerate}
+\end{enumerate}
+
+% ============================================================
+\ejercicio{10}{\uno}{ESL 14.5 · presentación de PCA · clase 8 §4, §7, §8}
+
+Datos \textbf{estandarizados} (divisor $N$), $N=10$, $p=4$. La SVD de $\mathbf X$ da
+$d_j^2=(26,\,9,\,3,\,2)$.
+
+\begin{enumerate}
+\item Verificá que $\sum_j d_j^2=Np$ y explicá por qué tenía que dar eso.
+\item Proporción de varianza explicada por cada componente. ¿Cuántas hacen falta para el 85\,\%?
+Error relativo de reconstrucción $\|\mathbf X-\hat{\mathbf X}_q\|_F^2/\|\mathbf X\|_F^2$ con $q=1$ y con $q=2$.
+\item Autovalores de la matriz de correlación $\mathbf R=\mathbf X^T\mathbf X/N$. ¿Cuántas componentes retiene el criterio de Kaiser
+($\lambda>1$)? ¿Coincide con b)?
+\item Ridge con $\lambda=10$ sobre estos datos: factor de encogimiento $d_j^2/(d_j^2+\lambda)$ por
+dirección y $\mathrm{df}(\lambda)$. ¿En qué se diferencia de quedarse con las 2 primeras componentes (PCR)?
+\item V o F, una línea cada una:
+\begin{enumerate}[label=(\roman*)]
+\item Si no se centra $\mathbf X$, la primera ``componente'' tiende a apuntar hacia $\bar x$.
+\item Para proyectar un dato nuevo se estandariza con la media y el desvío \emph{del dato nuevo}.
+\item Cambiar el signo de $v_1$ cambia la varianza explicada por la primera componente.
+\item En EM, la log-verosimilitud observada nunca baja de una iteración a la siguiente, así que
+EM encuentra el máximo global.
+\item La log-verosimilitud final de EM sirve para elegir $K$: se elige el $K$ que la maximiza.
+\item En una mezcla gaussiana con varianzas libres, la verosimilitud puede irse a $+\infty$.
+\item K-means es EM con covarianzas $\sigma^2\mathbf I$ y $\pi_k$ iguales, en el límite $\sigma\to0$: los
+$\hat\gamma_i$ pasan a valer 0 o 1.
+\end{enumerate}
+\end{enumerate}
+
+% ============================================================
+\newpage
+\section*{Resultados}
+{\small Número de cada paso y una línea de por qué. Si tu cuenta no da, volvé al paso anterior.}
+
+\subsection*{Ejercicio 1}
+\begin{enumerate}
+\item $\partial\ell_0/\partial\mu_2=\sum_i\Delta_i(y_i-\mu_2)=0\Rightarrow\hat\mu_2=\sum\Delta_iy_i/\sum\Delta_i$
+(solo sobreviven los términos con $\Delta_i=1$; $\sigma^2=1$).
+$\partial\ell_0/\partial\pi=\sum\Delta_i/\pi-\sum(1-\Delta_i)/(1-\pi)=0\Rightarrow\hat\pi=\bar\Delta$.
+Con $\Delta=(0,0,1)$: $\hat\mu_1=0{,}5$, $\hat\mu_2=3$, $\hat\pi=1/3$.
+\item $\gamma_i=\dfrac{\pi\,\phi_{\theta_2}(y_i)}{(1-\pi)\phi_{\theta_1}(y_i)+\pi\,\phi_{\theta_2}(y_i)}$.
+Prior: $\pi$ (cuánto pesa la componente 2 en general). Verosimilitud: $\phi_{\theta_2}(y_i)$ (qué tan
+compatible es el dato con esa componente). Es el posterior de clase de LDA, con $\Delta$ en el lugar de $G$.
+\item Cociente $\gamma/(1-\gamma)$: la constante $1/\sqrt{2\pi}$ se cancela y queda
+$\frac{\pi}{1-\pi}\exp\{-\tfrac12(y-\mu_2)^2+\tfrac12(y-\mu_1)^2\}$. Con $\mu_1=0,\mu_2=2$:
+$\tfrac12[y^2-(y-2)^2]=2y-2$. Es \textbf{lineal en $y$}: el log-odds de LDA con varianza común
+(ej.\ 2). Por eso $\gamma_i=\sigma(2y_i-2)$.
+\item Log-odds $=(-2,\ 0,\ 4)$ $\Rightarrow$ $\hat\gamma=(0{,}119;\ 0{,}5;\ 0{,}982)$.
+\item $\sum\hat\gamma=1{,}601$, $\sum(1-\hat\gamma)=1{,}399$.
+$\hat\mu_2=\frac{0+0{,}5+2{,}946}{1{,}601}=2{,}152$;
+$\hat\mu_1=\frac{0+0{,}5+0{,}054}{1{,}399}=0{,}396$;
+$\hat\pi=1{,}601/3=0{,}534$.
+\item $y_2=1$ está en el punto medio entre $\mu_1$ y $\mu_2$: las dos verosimilitudes son iguales y
+se cancelan, así que manda el prior: $\gamma_2=\pi$. Cuenta como medio dato de cada componente.
+Frente a a) (asignación dura), $\mu_2$ baja de 3 a 2,15 porque recibe medio dato en $y=1$, y
+$\mu_1$ baja de 0,5 a 0,40 porque solo se lleva la mitad de ese dato y un poquito de $y=3$.
+\item En el punto medio la verosimilitud se cancela $\Rightarrow\hat\gamma_2=\pi=0{,}8$
+(log-odds $=\log 4=1{,}386$).
+\item $\ell=\sum\log[(1-\pi)\phi_1+\pi\phi_2]$: el log de una \textbf{suma} no se separa (M10 no
+aplica), y al derivar sale $\mu_2=\sum\gamma_iy_i/\sum\gamma_i$ con $\gamma_i$ que depende de
+$\mu_2$: un punto fijo, no una fórmula. La latente es la \textbf{etiqueta} $\Delta_i$ (de qué
+componente salió el dato); $\hat\gamma_i=E[\Delta_i\mid y_i]$ es su estimación. Con $\Delta$
+conocida, $\ell_0$ se separa (inciso a).
+\end{enumerate}
+
+\subsection*{Ejercicio 2}
+\begin{enumerate}
+\item $\Sigma^{-1}=\mathrm{diag}(1,\tfrac14)$; $\Sigma^{-1}\mu_2=(2;\ 0{,}25)$; $\mu_2^T\Sigma^{-1}\mu_2=4+0{,}25=4{,}25$.
+$\delta_1=\log\pi_1$ (con $\mu_1=0$ se van los dos primeros términos);
+$\delta_2=2x_1+0{,}25x_2-2{,}125+\log\pi_2$.
+\item $2x_1+0{,}25x_2=2{,}125\iff 16x_1+2x_2=17$.
+\item $\delta_1-\delta_2=-(0{,}5+0{,}75-2{,}125)=+0{,}875>0\Rightarrow$ \textbf{clase 1}.
+Chequeo: $16(0{,}25)+2(3)=10<17$, lado de la clase 1.
+\item Euclídea$^2$: $9{,}06$ a $\mu_1$ y $7{,}06$ a $\mu_2$ $\Rightarrow$ clase 2. \textbf{No coincide}.
+Mahalanobis$^2$: $0{,}0625+9/4=2{,}3125$ y $3{,}0625+4/4=4{,}0625$; la mitad de la diferencia es
+$0{,}875$. La diferencia grande de $x_0$ está en $x_2$, que tiene varianza 4: Mahalanobis la divide
+por 4, la euclídea no. Euclídea $=$ LDA solo si $\Sigma=s^2I$ y priors iguales.
+\item $\log(0{,}3/0{,}7)=-0{,}847<0$ (log de algo menor que 1). $\delta_1-\delta_2=0{,}875-0{,}847=0{,}028>0$:
+sigue en la clase 1, raspando.
+\item Pasa a clase 2 si $\log(\pi_2/\pi_1)>0{,}875$, o sea $\pi_1<1/(1+e^{0{,}875})\approx0{,}294$.
+\end{enumerate}
+
+\subsection*{Ejercicio 3}
+V, F, F, V, F, F, V, V.
+(2) La logística no modela $X\mid G$, solo $P(G\mid x)$.
+(3) LDA maximiza la verosimilitud \emph{conjunta} $\prod p(x_i,g_i)$; la condicional es la de la logística.
+(5) Al revés: LDA usa todos los puntos para $\hat\mu_k$ y $\hat\Sigma$, y el outlier los mueve;
+la logística le da peso $p(1-p)\approx0$.
+(6) Al revés: si el modelo es cierto, LDA aprovecha la marginal de $X$ y tiene menor varianza
+(ESL 4.4.5: la logística pierde alrededor de un 30\,\% de eficiencia).
+
+\subsection*{Ejercicio 4}
+\begin{enumerate}
+\item $-2\sum x_i(y_i-\beta x_i)+2\lambda(\beta-b_0)=0\Rightarrow\beta(S+\lambda)=\sum x_iy_i+\lambda b_0$.
+Segunda derivada $2S+2\lambda>0$: mínimo.
+\item $E[\sum x_iy_i]=\beta S$ $\Rightarrow$ $E[\hat\beta_\lambda]=\frac{\beta S+\lambda b_0}{S+\lambda}$;
+sesgo $=\frac{\lambda(b_0-\beta)}{S+\lambda}$. Con $b_0=0$: $-\frac{\lambda\beta}{S+\lambda}$ (tu parcial).
+\item $\operatorname{Var}=\frac{\sigma^2S}{(S+\lambda)^2}$ (M4: $\operatorname{Var}(\sum x_iy_i)=\sigma^2\sum x_i^2$).
+$b_0$ es constante: no suma varianza.
+\item $E[(\hat\beta-E\hat\beta)+(E\hat\beta-\beta)]^2$: el cruzado es
+$2(E\hat\beta-\beta)\,E[\hat\beta-E\hat\beta]=0$ porque el primer factor es \textbf{constante} y el
+segundo tiene esperanza 0. ECM $=\frac{\sigma^2S+\lambda^2(\beta-b_0)^2}{(S+\lambda)^2}$.
+\item $\lambda=0$: sesgo 0, varianza $\sigma^2/S$, ECM $\sigma^2/S$ (OLS).
+$\lambda\to\infty$: $\hat\beta\to b_0$, sesgo $\to b_0-\beta$, varianza $\to0$, ECM $\to(\beta-b_0)^2$.
+\item Derivando: $\lambda(\beta-b_0)^2(S+\lambda)=\sigma^2S+\lambda^2(\beta-b_0)^2\Rightarrow
+\lambda^*=\sigma^2/(\beta-b_0)^2$. No depende de los $x_i$ ($S$ se cancela). No se puede usar:
+depende de $\beta$ y $\sigma^2$, que son lo que no conocés (en la práctica, CV). Si $b_0=\beta$,
+$\lambda^*=\infty$: encoger hacia la verdad siempre gana.
+\item $\lambda^*=2/1=2$. ECM$(2)=\frac{10+4}{49}=0{,}286$ contra ECM$(0)=2/5=0{,}4$.
+\end{enumerate}
+
+\subsection*{Ejercicio 5}
+\begin{enumerate}
+\item $\ell=\sum[y_i\beta x_i-\log(1+e^{\beta x_i})]$; $\ell''=-\sum x_i^2p_i(1-p_i)$.
+\item $\beta\leftarrow\beta-\ell'(\beta)/\ell''(\beta)$ (Newton de raíces aplicado a $g=\ell'$).
+$X^T(y-\hat p)=\nabla\ell$ y $-X^TWX=H$. Como $H=-X^TWX$, $-H^{-1}\nabla=+(X^TWX)^{-1}\nabla$: el
+signo $+$ es el $-$ de Newton por el $-$ del hessiano.
+\item $p_i=0{,}5$: $\ell'(0)=-2(-0{,}5)-1(0{,}5)+1(-0{,}5)+2(0{,}5)=1$;
+$\ell''(0)=-\tfrac14(4+1+1+4)=-2{,}5$; $\beta^{(1)}=0-1/(-2{,}5)=0{,}4$.
+\item $\beta\leftarrow\beta-\eta\,\nabla(-\ell)=\beta+\eta\,X^T(y-\hat p)$; $\beta^{(1)}=0+0{,}1\cdot1=0{,}1$.
+\item Dirección: GD va por $-\nabla$ (máxima pendiente); Newton por $-H^{-1}\nabla$ (el gradiente
+corregido por la curvatura). Magnitud: en GD la fija $\eta$ (hay que elegirlo; grande diverge,
+chico tarda); en Newton la fija la curvatura, sin $\eta$. Costo por iteración: GD $O(Np)$; Newton
+$O(Np^2+p^3)$ (armar $X^TWX$ y resolver el sistema). Iteraciones: Newton pocas (convergencia
+cuadrática cerca del óptimo); GD muchas.
+\item $\ell'(\beta)\to0^+$ sin anularse nunca y $\ell''(\beta)\to0$: no hay raíz finita, $\beta$ crece
+sin parar y $X^TWX$ se vuelve casi singular. Newton no converge (Guía B 15).
+\end{enumerate}
+
+\subsection*{Ejercicio 6}
+\begin{enumerate}[label=\arabic*.]
+\item \textbf{Sí.} El mismo CV elige $k$ y mide: el mínimo de 10 errores ruidosos es optimista.
+Arreglo: CV anidada o un test que no participó en la elección.
+\item \textbf{No.} La selección está dentro de cada fold: el fold de test nunca influyó en qué genes se eligieron.
+\item \textbf{Sí.} Tasa base 50\,\%, pero la nula del procedimiento completo da 71\,\%: con $y$ al
+azar el procedimiento ``aprende'' igual, así que la selección vio el test. Además 80\,\% $>$ 78\,\%
+no salva nada: la referencia correcta para el desempeño real es 50\,\%.
+\item \textbf{No} hay double dipping (nula $=$ tasa base). Pero 55\,\% $<$ 57\,\% (percentil 95):
+\textbf{no es significativo}. Que no haya fuga no quiere decir que el modelo funcione.
+\end{enumerate}
+Los tres números: tasa base, media de la nula, percentil 95 (y el observado contra ese).
+
+\subsection*{Ejercicio 7}
+\begin{enumerate}
+\item (2). Diagnóstico de usuarios nuevos $\Rightarrow$ subject-wise.
+\item Entrenar con el pasado del mismo paciente y evaluar en su futuro (corte temporal). Exigir
+subject-wise no tiene sentido: el uso real \emph{sí} conoce al paciente. Señal para la opción
+múltiple: ``obligatoriamente'' aplicado a pronóstico es el distractor.
+\item V, F, V. (ii) es el distractor del 2P: lo que corrige el sesgo es separar por sujeto, no
+juntar más sujetos.
+\end{enumerate}
+{\footnotesize\itshape Los papers no están en el repo. Los ejercicios 6 y 7 siguen la clave de tu 2P y la
+Guía B; contrastalos con las slides del profesor.}
+
+\subsection*{Extra: ejercicio 8}
+\begin{enumerate}
+\item $\hat y_i=\sum_jH_{ij}y_j$ es lineal en $\mathbf y$ (M4): $\operatorname{Cov}(\hat y_i,y_i)=\sum_jH_{ij}\operatorname{Cov}(y_j,y_i)=H_{ii}\sigma^2$
+(solo sobrevive $j=i$). Sumando: $\sigma^2\operatorname{tr}\mathbf H$. Sacar $H_{ij}$ fuera de la covarianza
+exige que sea constante: si $\mathbf H$ depende de $\mathbf y$, no se puede.
+\item Traza cíclica: $\operatorname{tr}(\mathbf X(\mathbf X^T\mathbf X)^{-1}\mathbf X^T)=\operatorname{tr}((\mathbf X^T\mathbf X)^{-1}\mathbf X^T\mathbf X)=\operatorname{tr}\mathbf I_p=p$.
+$\omega=2p\sigma^2/N$. $\operatorname{Var}(\hat y_i)=\sigma^2(\mathbf H\mathbf H^T)_{ii}=\sigma^2H_{ii}$ (simétrica e idempotente);
+promediando, $\sigma^2p/N$.
+\item $C_p=3{,}2+2\cdot\tfrac5{50}\cdot4=4{,}0$.
+\item Factores $0{,}8;\ 0{,}667;\ 0{,}5;\ 0{,}333;\ 0{,}333$ $\Rightarrow\mathrm{df}\approx2{,}63$.
+$C_p=3{,}5+2\cdot\tfrac{2{,}63}{50}\cdot4\approx3{,}92<4{,}0$: Ridge. El $\overline{\mathrm{err}}$ es optimista y el
+optimismo crece con df: OLS se ``aprende'' más el ruido de entrenamiento y paga más penalidad.
+\item (i) F: estima $\mathrm{Err}$, el promedio sobre conjuntos de entrenamiento: evalúa $K$ modelos entrenados
+con $N(K-1)/K$ datos, no el modelo final (clase 7 §6).
+(ii) V. (iii) F: $\mathbf H_\lambda$ pasa a depender de $\mathbf y$ y a) ya no vale.
+(iv) V: entrena con $N/2$ datos, donde el error todavía es alto (sesgo de K chico).
+(v) F: es una traza; con $\lambda>0$ Ridge no anula coeficientes y df no es entero.
+\end{enumerate}
+
+\subsection*{Extra: ejercicio 9}
+\begin{enumerate}
+\item LDA: $\delta_k-\delta_K$ es lineal, $p$ coeficientes $+1$ constante: $(K-1)(p+1)=2\cdot5=10$.
+QDA: $(K-1)\big(\tfrac{p(p+3)}2+1\big)=2\cdot(14+1)=30$. $\tfrac{p(p+1)}2$ términos cuadráticos ($x^TAx$
+simétrica) $+\,p$ lineales $=\tfrac{p(p+3)}2$, más la constante. Con $N_k=4=p$: $\hat\Sigma_k$
+tiene rango $\le N_k-1=3<4$, es singular y no se invierte (QDA no se puede; RDA lo arregla).
+\item Odds $1\to2$: $p=2/3\approx0{,}67$. Odds $4\to8$: $p=8/9\approx0{,}89$. Se duplica el
+\textbf{odds}, no la probabilidad.
+\item $(\mathbf X^T\mathbf W\mathbf X)^{-1}\mathbf X^T\mathbf W\mathbf X\beta^{\text{old}}+(\mathbf X^T\mathbf W\mathbf X)^{-1}\mathbf X^T(\mathbf y-\mathbf p)
+=\beta^{\text{old}}+(\mathbf X^T\mathbf W\mathbf X)^{-1}\mathbf X^T(\mathbf y-\mathbf p)$: Newton.
+Cada iteración resuelve $\min_\beta\sum_iW_{ii}(z_i-x_i^T\beta)^2$ (mínimos cuadrados ponderados),
+con $\mathbf W$ y $\mathbf z$ que cambian en cada paso.
+\item $0{,}25;\ 0{,}09;\ 0{,}0099$. Manda el de $p=0{,}5$: está sobre la frontera, que es lo que se
+está estimando; los muy seguros casi no informan.
+\item (i) F: \emph{masking}, la clase del medio nunca gana el argmax. (ii) V: los 3 centroides viven
+en un plano (dimensión $K-1$) y lo ortogonal suma lo mismo a todas las distancias. (iii) F: solo con
+$\pi_k$ iguales; si no, al cuadrado de la distancia se le resta $2\log\pi_k$ (clase 6 §5).
+\end{enumerate}
+
+\subsection*{Extra: ejercicio 10}
+\begin{enumerate}
+\item $\sum d_j^2=\operatorname{tr}(\mathbf X^T\mathbf X)=\sum_j\mathbf x_j^T\mathbf x_j=p\cdot N=40$: estandarizada con divisor $N$,
+cada columna cumple $\mathbf x_j^T\mathbf x_j=N$.
+\item $65\,\%,\ 22{,}5\,\%,\ 7{,}5\,\%,\ 5\,\%$. Para el 85\,\% hacen falta 2 (87,5\,\%). Error relativo:
+$35\,\%$ con $q=1$; $12{,}5\,\%$ con $q=2$.
+\item $d_j^2/N=2{,}6;\ 0{,}9;\ 0{,}3;\ 0{,}2$. Kaiser retiene 1. No coincide: los criterios no tienen por qué coincidir.
+\item $0{,}72;\ 0{,}47;\ 0{,}23;\ 0{,}17$, $\mathrm{df}\approx1{,}59$. Ridge encoge \emph{todas}, más las de
+$d_j$ chico, y no tira ninguna; PCR corta \emph{duro}: factor 1 para las dos primeras y 0 para el resto.
+\item (i) V. (ii) F: con la media y el desvío \emph{del entrenamiento}. (iii) F: el signo es arbitrario,
+la varianza no cambia. (iv) F: no baja, pero puede quedar en un máximo local (inicialización).
+(v) F: $\ell$ sube con $K$ (los modelos están anidados); hay que penalizar (BIC) o validar.
+(vi) V: $\mu_k=y_j$ y $\sigma_k\to0$. (vii) V.
+\end{enumerate}
+
+\end{document}

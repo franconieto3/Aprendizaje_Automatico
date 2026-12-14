@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pizarrón del tutor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&family=Bricolage+Grotesque:opsz,wght@12..96,700&display=swap" rel="stylesheet">
+<script>
+  window.MathJax = { tex: { inlineMath: [['\\(', '\\)']], displayMath: [['$$', '$$']] }, svg: { fontCache: 'global' } };
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js" defer></script>
+<style>
+/* Hoja cuadriculada: una columna de lectura; masa izquierda en azul tinta, derecha en rojo lápiz. */
+:root {
+  --paper: #f6f7f4;
+  --grid: #e3e7e1;
+  --ink: #1d2430;
+  --muted: #5d6673;
+  --accent: #2147a8;
+  --other: #c2412d;
+  --card: #ffffff;
+  --line: #d4d9d2;
+  --ok: #2f7d4f;
+  --font-display: "Bricolage Grotesque", "IBM Plex Sans", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #14181f; --grid: #1c222b; --ink: #e6e9ee; --muted: #9aa3af;
+    --accent: #7ea2ff; --other: #ff8a72; --card: #1a1f27; --line: #2c333e; --ok: #6cc893;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #14181f; --grid: #1c222b; --ink: #e6e9ee; --muted: #9aa3af;
+  --accent: #7ea2ff; --other: #ff8a72; --card: #1a1f27; --line: #2c333e; --ok: #6cc893;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+  color: var(--ink);
+  font: 16px/1.6 var(--font-body);
+}
+main { max-width: 760px; margin: 0 auto; padding: 32px 16px 64px; display: grid; gap: 28px; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.2; margin: 0; }
+h1 { font-size: 2rem; }
+h2 { font-size: 1.35rem; }
+h3 { font-size: 1.05rem; font-family: var(--font-body); font-weight: 600; }
+p { margin: 0; }
+ul, ol { margin: 0; padding-left: 1.3em; display: grid; gap: 6px; }
+.eyebrow { font: 600 .78rem var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 20px; display: grid; gap: 12px; }
+.stack { display: grid; gap: 12px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { font: 600 .8rem var(--font-mono); border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; color: var(--muted); }
+.chip.now { border-color: var(--accent); color: var(--accent); }
+.chip.done { border-color: var(--ok); color: var(--ok); }
+.k { color: var(--accent); font-weight: 600; }
+.l { color: var(--other); font-weight: 600; }
+.g { color: var(--ok); font-weight: 600; }
+code { font: .9em var(--font-mono); }
+.statement { border-left: 4px solid var(--accent); }
+.math-scroll { overflow-x: auto; }
+.aside { border-left: 4px solid var(--other); }
+.tbl { overflow-x: auto; }
+.tbl table { border-collapse: collapse; width: 100%; font-size: .92rem; font-variant-numeric: tabular-nums; }
+.tbl th, .tbl td { border-bottom: 1px solid var(--line); padding: 6px 10px; text-align: center; white-space: nowrap; }
+.tbl th { font: 600 .78rem var(--font-mono); color: var(--muted); }
+.tbl tr.sep td { border-top: 2px solid var(--line); }
+
+details { border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
+details > summary { cursor: pointer; padding: 10px 14px; font-weight: 600; list-style: none; display: flex; gap: 10px; align-items: baseline; }
+details > summary::-webkit-details-marker { display: none; }
+details > summary::before { content: "+"; font-family: var(--font-mono); color: var(--accent); width: 1ch; }
+details[open] > summary::before { content: "−"; }
+details > .body { padding: 0 14px 14px 38px; display: grid; gap: 10px; }
+summary:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.step { font: 600 .75rem var(--font-mono); color: var(--muted); }
+
+.viz { display: grid; gap: 12px; }
+.viz > svg { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
+.viz canvas { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
+.controls { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; font-size: .92rem; }
+.seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button { font: 600 .85rem var(--font-body); border: 0; padding: 6px 12px; background: transparent; color: var(--ink); cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--card); }
+.readout { font: .85rem var(--font-mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+input[type="range"] { accent-color: var(--accent); }
+footer { font-size: .85rem; color: var(--muted); display: grid; gap: 4px; }
+.model { background: var(--paper); border: 1px dashed var(--line); border-radius: 8px; padding: 10px 14px; }
+a.chip { text-decoration: none; }
+a.chip:hover { border-color: var(--accent); color: var(--accent); }
+.controls label { display: inline-flex; gap: 8px; align-items: center; }
+</style>
+</head>
+<body>
+<main>
+
+<header class="stack">
+  <span class="eyebrow">Pizarrón · recuperatorio 2P · Guía C</span>
+  <h1>C1: EM a mano, responsabilidades y paso M</h1>
+  <div class="chips" aria-label="Ejercicios trabajados">
+    <span class="chip done">B 5 a, b</span>
+    <span class="chip done">B 19 a</span>
+    <span class="chip done">A 4 a–e</span>
+    <span class="chip done">A 17 a</span>
+    <span class="chip done">A 14 a</span>
+    <span class="chip done">A 18 b, f</span>
+    <span class="chip done">A 19 a, b, e, f, g</span>
+    <span class="chip done">A 9 a, b, e</span>
+    <span class="chip done">A 2 a–d</span>
+    <span class="chip done">1P 2 a–d y 3 a, b</span>
+    <span class="chip now">C1 a–h · ahora</span>
+  </div>
+  <nav class="chips" aria-label="Saltar a">
+    <a class="chip" href="#enunciado">Enunciado</a>
+    <a class="chip" href="#viz">La mezcla</a>
+    <a class="chip" href="#pistas">Pistas</a>
+    <a class="chip" href="#cierre">Cierre</a>
+  </nav>
+</header>
+
+<section class="card aside">
+  <span class="eyebrow">Qué pasó en el 2P (ej. 5, 1,5 pts)</span>
+  <ul>
+    <li><strong>a, b, c)</strong> En blanco. No es que no te saliera: no lo habías visto. Es el ejercicio con más puntos por hora de estudio de toda la guía.</li>
+    <li><strong>d)</strong> "Por el costo computacional". El problema no es el costo: es que <strong>el log de una suma no se separa</strong>.</li>
+    <li><strong>d)</strong> La variable latente es la <strong>etiqueta</strong> \(\Delta_i\) (de qué campana salió el dato). La probabilidad de pertenecer es \(\hat\gamma_i\), su estimación.</li>
+  </ul>
+</section>
+
+<section class="card statement" id="enunciado">
+  <span class="eyebrow">Enunciado (Guía C · ej. 1)</span>
+  <p>Mezcla \(g_Y(y)=(1-\pi)\,\phi_{\theta_1}(y)+\pi\,\phi_{\theta_2}(y)\) con \(\sigma_1^2=\sigma_2^2=1\) conocidas. Datos \(y=(0,\ 1,\ 3)\). Parámetros actuales: \(\mu_1=0,\ \mu_2=2,\ \pi=0{,}5\). Usá \(e^{-2}\approx0{,}135\), \(e^{-4}\approx0{,}018\).</p>
+  <p><strong>a)</strong> Con las etiquetas \(\Delta_i\) a la vista, derivá \(\ell_0\) y mostrá que \(\hat\mu_2\) es el promedio de los \(y_i\) con \(\Delta_i=1\) y que \(\hat\pi=\bar\Delta\). Calculá con \(\Delta=(0,0,1)\).</p>
+  <p><strong>b)</strong> \(\gamma_i=P(\Delta_i=1\mid y_i)\) por Bayes. <strong>c)</strong> Su log-odds es \(\log\frac{\pi}{1-\pi}+\frac{(y_i-\mu_1)^2-(y_i-\mu_2)^2}{2}=2y_i-2\).</p>
+  <p><strong>d)</strong> Paso E: \(\hat\gamma_1,\hat\gamma_2,\hat\gamma_3\). <strong>e)</strong> Paso M: \(\mu_1,\mu_2,\pi\). <strong>f)</strong> Interpretá \(\hat\gamma_2\). <strong>g)</strong> \(\hat\gamma_2\) con \(\pi=0{,}8\). <strong>h)</strong> ¿Por qué no maximizar \(\ell\) directo? ¿Qué es la latente?</p>
+</section>
+
+<section class="card">
+  <h2>La idea en una frase</h2>
+  <p>Si supieras de qué campana salió cada dato, estimarías cada media como el promedio de <em>su</em> grupo. Como no lo sabés, cada dato se reparte entre las dos campanas según qué tan bien lo explica cada una (paso E), y después promediás con esos repartos como pesos (paso M).</p>
+</section>
+
+<section class="card viz" id="viz">
+  <h2>La mezcla y tus tres datos</h2>
+  <p>Azul: \((1-\pi)\phi_1(y)\). Rojo: \(\pi\phi_2(y)\). En cada dato, \(\gamma_i\) es <span class="l">la altura roja</span> dividida por la suma de las dos alturas. Mirá las alturas y estimá a ojo antes de hacer la cuenta.</p>
+  <svg id="emViz" viewBox="0 0 620 290" role="img" aria-label="Dos campanas ponderadas y los datos 0, 1 y 3"></svg>
+  <div class="controls">
+    <label>\(\pi\) <input id="piSlider" type="range" min="0.05" max="0.95" step="0.05" value="0.5"></label>
+    <span class="readout" id="piReadout"></span>
+  </div>
+  <details>
+    <summary>Ya hice d): mostrar las barras de \(\gamma_i\)</summary>
+    <div class="body">
+      <p>Abajo de cada dato aparece una barra partida: la parte roja es \(\hat\gamma_i\). Movés \(\pi\) y ves qué le pasa al dato del medio (es el inciso g).</p>
+      <label class="controls"><input id="showG" type="checkbox"> mostrar barras y números</label>
+    </div>
+  </details>
+</section>
+
+<section class="stack" id="pistas">
+  <h2>Escalera de pistas</h2>
+  <details>
+    <summary><span class="step">Escalón 1</span> Qué movida va</summary>
+    <div class="body">
+      <p><strong>a)</strong> M10 + M1: el log ya está tomado, derivás e igualás a 0. Fijate que \(\ell_0\) es una suma donde cada dato aporta <em>solo</em> a la campana que le toca.</p>
+      <p><strong>b, c)</strong> Bayes, el mismo de LDA: posterior = prior × verosimilitud / suma. El log-odds es el <em>cociente</em>, igual que en la clase 6.</p>
+      <p><strong>e)</strong> No derivás nada nuevo: usás las fórmulas de a).</p>
+    </div>
+  </details>
+  <details>
+    <summary><span class="step">Escalón 2</span> El primer paso concreto</summary>
+    <div class="body">
+      <p><strong>a)</strong> \(\log\phi_{\theta_2}(y)=-\tfrac12(y-\mu_2)^2+\text{cte}\). Los únicos términos de \(\ell_0\) con \(\mu_2\) son \(-\tfrac12\sum_i\Delta_i(y_i-\mu_2)^2\).</p>
+      <p><strong>c)</strong> Escribí \(\frac{\gamma}{1-\gamma}=\frac{\pi\,\phi_2(y)}{(1-\pi)\,\phi_1(y)}\). El \(\frac{1}{\sqrt{2\pi}}\) se cancela y los exponentes se restan.</p>
+      <p><strong>d)</strong> \(\gamma=\dfrac{1}{1+e^{-(\text{log-odds})}}\).</p>
+    </div>
+  </details>
+  <details>
+    <summary><span class="step">Escalón 3</span> Esqueleto con huecos</summary>
+    <div class="body">
+      <div class="math-scroll">$$\frac{\partial\ell_0}{\partial\mu_2}=\sum_i\Delta_i\,(\_\_\_\_)=0\ \Rightarrow\ \hat\mu_2=\frac{\sum_i \_\_\_\_}{\sum_i \_\_\_\_}$$</div>
+      <div class="math-scroll">$$\tfrac12\big[y^2-(y-2)^2\big]=\tfrac12\big[\_\_\_\_\big]=2y-2$$</div>
+      <p>Tablita para e):</p>
+      <div class="tbl"><table>
+        <thead><tr><th>\(y_i\)</th><th>log-odds</th><th>\(\hat\gamma_i\)</th><th>\(1-\hat\gamma_i\)</th><th>\(\hat\gamma_i y_i\)</th><th>\((1-\hat\gamma_i)y_i\)</th></tr></thead>
+        <tbody>
+          <tr><td>0</td><td>−2</td><td>__</td><td>__</td><td>__</td><td>__</td></tr>
+          <tr><td>1</td><td>0</td><td>__</td><td>__</td><td>__</td><td>__</td></tr>
+          <tr><td>3</td><td>4</td><td>__</td><td>__</td><td>__</td><td>__</td></tr>
+          <tr class="sep"><td>Σ</td><td></td><td>__</td><td>__</td><td>__</td><td>__</td></tr>
+        </tbody>
+      </table></div>
+      <p>\(\hat\mu_2=\) (columna 5) / (columna 3). \(\hat\mu_1=\) (columna 6) / (columna 4). \(\hat\pi=\) (columna 3) / 3.</p>
+    </div>
+  </details>
+</section>
+
+<section class="stack" id="cierre">
+  <h2>Cierre</h2>
+  <details>
+    <summary>La señal en el enunciado</summary>
+    <div class="body">
+      <p>"Mezcla", "responsabilidades", "paso E / paso M" ⇒ Bayes para \(\gamma\) y promedios ponderados para el paso M. La pista \(e^{-8}\approx0\) del parcial te avisaba que alguna \(\gamma\) da 0 o 1.</p>
+    </div>
+  </details>
+  <details>
+    <summary>Chequeo de 30 segundos</summary>
+    <div class="body">
+      <ul>
+        <li>Cada \(\hat\gamma_i\in[0,1]\), y crece con \(y\) si \(\mu_2>\mu_1\).</li>
+        <li>\(\hat\mu_1\) y \(\hat\mu_2\) quedan entre el mínimo y el máximo de los datos.</li>
+        <li>Un dato en el punto medio entre las medias tiene \(\hat\gamma=\pi\).</li>
+      </ul>
+    </div>
+  </details>
+  <details>
+    <summary>La trampa</summary>
+    <div class="body">
+      <p>Escribir \(\log\big[(1-\pi)\phi_1+\pi\phi_2\big]=\log((1-\pi)\phi_1)+\log(\pi\phi_2)\). El log de una suma <strong>no</strong> es la suma de los logs: por eso no hay forma cerrada y por eso existe EM.</p>
+    </div>
+  </details>
+</section>
+
+<footer>
+  <span>Material: <code>src/notebooks/explained/8_aprendizaje_no_supervisado.ipynb</code> §5–§7 y 🧮 1–3 · ESL §8.5.</span>
+  <span>Plan del día: <code>tutor/plan_recup_2P_guia_C.md</code>.</span>
+  <span>El desarrollo del 1P ej. 2 y 3 (mediana y datos aumentados) y las páginas de las guías A y B quedaron en el historial de versiones de este artifact.</span>
+</footer>
+
+</main>
+<script>
+(function () {
+  const NS = 'http://www.w3.org/2000/svg';
+  const el = (tag, attrs, text) => {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (text != null) e.textContent = text;
+    return e;
+  };
+  const fmt = v => v.toFixed(3).replace('.', ',');
+  const svg = document.getElementById('emViz');
+  const piS = document.getElementById('piSlider');
+  const piR = document.getElementById('piReadout');
+  const showG = document.getElementById('showG');
+  const ys = [0, 1, 3], MU1 = 0, MU2 = 2;
+  const Y0 = -2.5, Y1 = 5.5, X0 = 40, X1 = 600, BASE = 220, TOP = 30;
+  const sx = y => X0 + (y - Y0) / (Y1 - Y0) * (X1 - X0);
+  const phi = (y, m) => Math.exp(-0.5 * (y - m) ** 2) / Math.sqrt(2 * Math.PI);
+  const HMAX = 0.4;
+  const sy = v => BASE - v / HMAX * (BASE - TOP);
+
+  function draw() {
+    const pi = +piS.value;
+    piR.textContent = 'π = ' + pi.toFixed(2).replace('.', ',');
+    svg.replaceChildren();
+    svg.append(el('line', { x1: X0, y1: BASE, x2: X1, y2: BASE, stroke: 'var(--line)', 'stroke-width': 1.5 }));
+    for (let t = -2; t <= 5; t++) {
+      svg.append(el('line', { x1: sx(t), y1: BASE, x2: sx(t), y2: BASE + 5, stroke: 'var(--muted)' }));
+      svg.append(el('text', { x: sx(t), y: BASE + 18, 'text-anchor': 'middle', 'font-size': 11, fill: 'var(--muted)', 'font-family': 'IBM Plex Mono, monospace' }, t));
+    }
+    const curve = (w, m, color) => {
+      let d = '';
+      for (let i = 0; i <= 200; i++) {
+        const y = Y0 + (Y1 - Y0) * i / 200;
+        d += (i ? 'L' : 'M') + sx(y).toFixed(1) + ',' + sy(w * phi(y, m)).toFixed(1);
+      }
+      svg.append(el('path', { d, fill: 'none', stroke: color, 'stroke-width': 2.5 }));
+    };
+    curve(1 - pi, MU1, 'var(--accent)');
+    curve(pi, MU2, 'var(--other)');
+    for (const y of ys) {
+      const h1 = (1 - pi) * phi(y, MU1), h2 = pi * phi(y, MU2);
+      svg.append(el('line', { x1: sx(y), y1: BASE, x2: sx(y), y2: sy(Math.max(h1, h2)), stroke: 'var(--muted)', 'stroke-dasharray': '3 3' }));
+      svg.append(el('circle', { cx: sx(y), cy: sy(h1), r: 4, fill: 'var(--accent)' }));
+      svg.append(el('circle', { cx: sx(y), cy: sy(h2), r: 4, fill: 'var(--other)' }));
+      svg.append(el('circle', { cx: sx(y), cy: BASE, r: 5, fill: 'var(--ink)' }));
+      if (showG.checked) {
+        const g = h2 / (h1 + h2), W = 60, x = sx(y) - W / 2, Yb = BASE + 30;
+        svg.append(el('rect', { x, y: Yb, width: W * (1 - g), height: 12, fill: 'var(--accent)' }));
+        svg.append(el('rect', { x: x + W * (1 - g), y: Yb, width: W * g, height: 12, fill: 'var(--other)' }));
+        svg.append(el('text', { x: sx(y), y: Yb + 28, 'text-anchor': 'middle', 'font-size': 11, fill: 'var(--ink)', 'font-family': 'IBM Plex Mono, monospace' }, 'γ = ' + fmt(g)));
+      }
+    }
+  }
+  piS.addEventListener('input', draw);
+  showG.addEventListener('change', draw);
+  draw();
+})();
+</script>
+</body>
+</html>

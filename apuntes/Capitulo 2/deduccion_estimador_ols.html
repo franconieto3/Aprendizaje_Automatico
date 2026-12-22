@@ -24,6 +24,7 @@
     --ok: #15803d;
     --ok-soft: #eaf7ee;
     --code-bg: #f3f1ec;
+    --step-hover: rgba(15, 118, 110, .06);
   }
   @media (prefers-color-scheme: dark) {
     :root {
@@ -39,6 +40,7 @@
       --ok: #4ade80;
       --ok-soft: #13281a;
       --code-bg: #22262b;
+      --step-hover: rgba(94, 234, 212, .07);
     }
   }
   * { box-sizing: border-box; }
@@ -143,14 +145,75 @@
   figure svg { max-width: 100%; height: auto; }
   figcaption { font-size: .88rem; color: var(--muted); margin-top: .4rem; }
 
+  /* ---------- pasos con anotación al pasar el mouse ---------- */
+  .step {
+    position: relative;
+    margin: .4rem -.75rem;
+    padding: .05rem 4.5rem .05rem .75rem;
+    border-left: 3px solid var(--line);
+    border-radius: 6px;
+    outline: none;
+    transition: background .15s, border-color .15s;
+  }
+  .step::after {
+    content: attr(data-p);
+    position: absolute; right: .4rem; top: .45rem;
+    font-size: .68rem; font-weight: 700; white-space: nowrap;
+    color: var(--muted); border: 1px dashed var(--muted);
+    border-radius: 999px; padding: 0 .45rem; line-height: 1.6;
+  }
+  .step:hover, .step:focus-visible, .step.touch-open { background: var(--step-hover); border-left-color: var(--accent); }
+  .step:hover::after, .step:focus-visible::after, .step.touch-open::after { color: var(--accent); border: 1px solid var(--accent); }
+  .anno {
+    position: absolute; left: .5rem; right: .5rem; top: 100%;
+    z-index: 30;
+    background: var(--card);
+    border: 1px solid var(--accent);
+    border-radius: 10px;
+    padding: .65rem .9rem;
+    box-shadow: 0 10px 28px rgba(0,0,0,.18);
+    font-size: .9rem; line-height: 1.55;
+    opacity: 0; visibility: hidden; transform: translateY(-4px); pointer-events: none;
+    transition: opacity .12s, transform .12s, visibility 0s linear .12s;
+  }
+  .anno p { margin: .35rem 0; }
+  .anno .anno-h { display: block; color: var(--accent); font-size: .85rem; margin-bottom: .15rem; }
+  .anno .anno-link { display: inline-block; margin-top: .2rem; font-size: .82rem; }
+  .anno .katex-display { margin: .3rem 0; }
+  .step:hover > .anno, .step:focus-visible > .anno, .step.touch-open > .anno {
+    opacity: 1; visibility: visible; transform: none; pointer-events: auto;
+    transition: opacity .15s .15s, transform .15s .15s, visibility 0s linear .15s;
+  }
+  /* regla aparte: si el navegador no soporta :has, no invalida la de arriba */
+  .step:has(.anno a:focus-visible) > .anno { opacity: 1; visibility: visible; transform: none; pointer-events: auto; }
+  /* pantallas anchas: la anotación aparece en el margen derecho, como nota al margen */
+  @media (min-width: 1500px) {
+    .anno { left: calc(100% + 1.25rem); right: auto; top: 0; width: 310px; transform: translateX(-4px); }
+    .anno::before { content: ""; position: absolute; left: -1.35rem; top: 0; width: 1.35rem; height: 100%; }
+  }
+  /* modo "siempre visibles" (botón flotante) e impresión */
+  body.anno-all .anno {
+    position: static; width: auto; margin: .2rem 0 .7rem;
+    opacity: 1; visibility: visible; transform: none; pointer-events: auto;
+    box-shadow: none; border-style: dashed;
+  }
+  body.anno-all .anno::before { display: none; }
+  #annoToggle {
+    position: fixed; right: 1rem; bottom: 1rem; z-index: 40;
+    box-shadow: 0 4px 14px rgba(0,0,0,.15);
+  }
+  #annoToggle[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+
   @media print {
     body { font-size: 12pt; background: #fff; color: #000; }
-    .toolbar, nav.toc { display: none; }
+    .toolbar, nav.toc, #annoToggle { display: none; }
     details { break-inside: avoid; }
+    .anno { position: static !important; opacity: 1 !important; visibility: visible !important; transform: none !important; width: auto !important; box-shadow: none; margin: .2rem 0 .6rem; }
   }
 </style>
 </head>
 <body>
+<button type="button" id="annoToggle" aria-pressed="false" title="Alternar anotaciones">Anotaciones: al pasar el mouse</button>
 <main>
 
 <header>
@@ -172,7 +235,11 @@
   </ul>
 </div>
 
-<p class="small">Las píldoras como <a class="ref" href="#P4">P4</a> llevan a la propiedad de matrices que se usa en ese paso (sección <a href="#herramientas">Caja de herramientas</a>), donde está desplegable con su derivación.</p>
+<div class="card note">
+  <span class="tag">Cómo leer este apunte</span>
+  <p>Los pasos marcados con una barra a la izquierda y una etiqueta a la derecha (por ejemplo <b>P4</b> o <b>Regla 2</b>) tienen una <b>anotación oculta</b>: pasá el mouse por el paso (o tocalo en el celular) para ver qué propiedad se usa y cómo se aplica justo ahí. Con el botón de abajo a la derecha se pueden dejar todas visibles.</p>
+  <p>Las derivaciones completas de cada propiedad quedan como referencia en la <a href="#herramientas">Caja de herramientas</a>, al final.</p>
+</div>
 
 <nav class="toc card">
   <ol>
@@ -214,8 +281,16 @@
   <p>\(k\) es el <b>número de columnas de \(\mX\)</b>: el intercepto más \(k-1\) variables explicativas. Así, \(\vb\in\mathbb R^k\) y la condición de unicidad es \(\operatorname{rank}(\mX)=k\). (En el chat original se decía "\(k\) variables explicativas", pero los índices van hasta \(k-1\).)</p>
 </div>
 <p>Es importante distinguir entre los parámetros poblacionales \(\beta_j\), que son desconocidos, y sus estimadores \(\hat\beta_j\), que calcularemos a partir de la muestra.</p>
-<p>Podemos expresar el modelo de manera compacta <a class="ref" href="#P1">P1</a>:</p>
+<p>Podemos expresar el modelo de manera compacta:</p>
+<div class="step" tabindex="0" data-p="P1">
 \[ \vy = \mX\vb + \veps \]
+<aside class="anno">
+  <b class="anno-h">P1 — Producto matriz por vector</b>
+  <p>La fila \(i\) de \(\mX\vb\) es \([1\ \ x_{i1}\ \cdots\ x_{i,k-1}]\,\vb=\beta_0+\beta_1x_{i1}+\dots+\beta_{k-1}x_{i,k-1}\): exactamente el lado derecho de la ecuación de la observación \(i\). Apilar las \(n\) ecuaciones da esta igualdad entre vectores.</p>
+  <p>Dimensiones: \((n\times k)(k\times1)=n\times1\), igual que \(\vy\) y \(\veps\). ✓</p>
+  <a class="anno-link" href="#P1">derivación completa →</a>
+</aside>
+</div>
 <p>Donde:</p>
 \[
 \vy = \begin{bmatrix} y_1\\ y_2\\ \vdots\\ y_n \end{bmatrix}_{n\times 1}
@@ -269,78 +344,268 @@
 \[ \hat\vy = \mX\vbh \]
 <p>Por lo tanto, el vector de residuos es:</p>
 \[ \ve = \vy - \mX\vbh \]
-<p>La suma de cuadrados de los residuos puede expresarse mediante el producto interno del vector de residuos consigo mismo <a class="ref" href="#P2">P2</a> (desarrollado en el <a href="#anexo">Anexo</a>):</p>
+<p>La suma de cuadrados de los residuos puede expresarse mediante el producto interno del vector de residuos consigo mismo:</p>
+<div class="step" tabindex="0" data-p="P2">
 \[ RSS = \ve^T\ve \]
+<aside class="anno">
+  <b class="anno-h">P2 — Producto interno de un vector consigo mismo</b>
+  <p>\(\ve^T\) es una fila (\(1\times n\)) y \(\ve\) una columna (\(n\times1\)): el producto es un número, \(\ve^T\ve=e_1e_1+e_2e_2+\dots+e_ne_n=\sum_i e_i^2\), es decir \(\|\ve\|^2\).</p>
+  <p>No confundir con \(\ve\ve^T\), que es una matriz \(n\times n\). Desarrollado paso a paso en el <a href="#anexo">Anexo</a>.</p>
+  <a class="anno-link" href="#P2">derivación completa →</a>
+</aside>
+</div>
 <p>Reemplazando:</p>
 \[ RSS(\vb) = (\vy - \mX\vb)^T(\vy - \mX\vb) \]
 <p>Esta expresión es equivalente a la suma de cuadrados que planteamos anteriormente, pero su notación matricial nos permitirá derivarla de manera más sencilla.</p>
 
 <!-- ============================================================ -->
 <h2 id="s4">4. Desarrollo algebraico de la función objetivo</h2>
-<p>Para poder derivar la función objetivo, primero desarrollamos el producto matricial.</p>
-<p>Utilizamos la propiedad de la transpuesta de un producto <a class="ref" href="#P4">P4</a> (y la de una resta <a class="ref" href="#P3">P3</a>):</p>
+<p>Para poder derivar la función objetivo, primero desarrollamos el producto matricial. Utilizamos la propiedad de la transpuesta de un producto:</p>
 \[ (\mA\mB)^T = \mB^T\mA^T \]
 <p>Entonces:</p>
+<div class="step" tabindex="0" data-p="P3 · P4">
 \[ RSS(\vb) = (\vy^T - \vb^T\mX^T)(\vy - \mX\vb) \]
-<p>Distribuyendo <a class="ref" href="#P6">P6</a>:</p>
+<aside class="anno">
+  <b class="anno-h">P3 · P4 — Transpuesta de una resta y de un producto</b>
+  <p>Sólo se transpone el primer factor. Primero P3 (la transpuesta de una resta es la resta de las transpuestas): \((\vy-\mX\vb)^T=\vy^T-(\mX\vb)^T\). Después P4 sobre \((\mX\vb)^T\): se transpone cada factor y <b>se invierte el orden</b>, \((\mX\vb)^T=\vb^T\mX^T\).</p>
+  <p>Chequeo de dimensiones: \(\vb^T\mX^T\) es \((1\times k)(k\times n)=1\times n\), igual que \(\vy^T\). ✓</p>
+  <a class="anno-link" href="#P4">derivación completa →</a>
+</aside>
+</div>
+<p>Distribuyendo:</p>
+<div class="step" tabindex="0" data-p="P6">
 \[
 \begin{aligned}
 RSS(\vb) = \vy^T\vy &- \vy^T\mX\vb \\
 &- \vb^T\mX^T\vy + \vb^T\mX^T\mX\vb
 \end{aligned}
 \]
-<p>Observemos que \(\vy^T\mX\vb\) es un escalar (\(1\times n\cdot n\times k\cdot k\times 1 = 1\times 1\)), por lo que es igual a su transpuesta <a class="ref" href="#P5">P5</a>:</p>
+<aside class="anno">
+  <b class="anno-h">P6 — Distributiva, sin conmutar</b>
+  <p>Igual que \((a-b)(c-d)=ac-ad-bc+bd\), pero cada producto <b>conserva qué factor va a la izquierda</b>:</p>
+  <p>\(\vy^T\cdot\vy\), &nbsp; \(\vy^T\cdot(-\mX\vb)\), &nbsp; \((-\vb^T\mX^T)\cdot\vy\), &nbsp; \((-\vb^T\mX^T)\cdot(-\mX\vb)\).</p>
+  <p>Los cuatro términos son escalares (\(1\times1\)). Los dos del medio todavía no se pueden sumar porque están escritos distinto: hace falta el paso siguiente.</p>
+  <a class="anno-link" href="#P6">derivación completa →</a>
+</aside>
+</div>
+<p>Observemos que \(\vy^T\mX\vb\) es un escalar (\(1\times n\cdot n\times k\cdot k\times 1 = 1\times 1\)), por lo que es igual a su transpuesta:</p>
+<div class="step" tabindex="0" data-p="P5 · P4">
 \[ \vy^T\mX\vb = (\vy^T\mX\vb)^T = \vb^T\mX^T\vy \]
+<aside class="anno">
+  <b class="anno-h">P5 · P4 — Un escalar es igual a su transpuesta</b>
+  <p>Una matriz \(1\times1\) es un solo número, y transponerla no cambia nada (P5). Al transponer el producto de tres factores se aplica P4: cada factor transpuesto y el orden invertido,</p>
+  <p>\((\vy^T\,\mX\,\vb)^T=\vb^T\,\mX^T\,(\vy^T)^T=\vb^T\mX^T\vy\).</p>
+  <p>Conclusión: los dos términos cruzados son <b>el mismo número</b>.</p>
+  <a class="anno-link" href="#P5">derivación completa →</a>
+</aside>
+</div>
 <p>Por lo tanto, podemos agrupar los términos centrales:</p>
+<div class="step" tabindex="0" data-p="P5">
 \[ \boxed{RSS(\vb) = \vy^T\vy - 2\vb^T\mX^T\vy + \vb^T\mX^T\mX\vb} \]
+<aside class="anno">
+  <b class="anno-h">Agrupar los términos cruzados</b>
+  <p>\(-\vy^T\mX\vb-\vb^T\mX^T\vy = -\vb^T\mX^T\vy-\vb^T\mX^T\vy=-2\vb^T\mX^T\vy\).</p>
+  <p>Se elige la escritura con \(\vb^T\) adelante porque tiene la forma \(\vb^T\va\) (con \(\va=\mX^T\vy\) fijo), que es justo la que deriva la Regla 1 del paso siguiente.</p>
+</aside>
+</div>
 
 <!-- ============================================================ -->
 <h2 id="s5">5. Derivación de la función objetivo</h2>
-<p>Ahora necesitamos encontrar el mínimo de la función RSS respecto del vector de parámetros \(\vb\).</p>
-<p>Para ello, calculamos su gradiente, es decir, el vector de derivadas parciales respecto de cada parámetro. Recordemos tres reglas de derivación matricial:</p>
-<p><b>Regla 1.</b> Si \(\va\) es un vector constante <a class="ref" href="#P10">P10</a>:</p>
-\[ \frac{\partial}{\partial\vb}(\va^T\vb) = \va \]
-<p><b>Regla 2.</b> Si \(\mA\) es una matriz constante <a class="ref" href="#P11">P11</a>:</p>
-\[ \frac{\partial}{\partial\vb}(\vb^T\mA\vb) = (\mA + \mA^T)\vb \]
-<p><b>Regla 3.</b> La derivada de una constante respecto de \(\vb\) es cero.</p>
+<p>Ahora necesitamos encontrar el mínimo de la función RSS respecto del vector de parámetros \(\vb\). Para ello, calculamos su gradiente, es decir, el vector de derivadas parciales respecto de cada parámetro.</p>
+<p>Antes de aplicar las reglas de derivación matricial conviene ir despacio: qué significa derivar respecto de un vector, de dónde salen las reglas y por qué no hay nada nuevo respecto del cálculo de una variable.</p>
+
+<h3>5.1. ¿Qué significa derivar respecto de un vector?</h3>
+<p>\(RSS\) recibe \(k\) números (\(\beta_0,\dots,\beta_{k-1}\)) y devuelve <b>un</b> número: es una función \(\mathbb R^k\to\mathbb R\). No tiene una única derivada sino una <b>derivada parcial por parámetro</b>: cuánto cambia RSS si muevo un \(\beta_m\) dejando todos los demás fijos.</p>
+<p>El <b>gradiente</b> es simplemente esas \(k\) derivadas parciales apiladas en un vector columna:</p>
+\[
+\nabla_{\vb} RSS \;=\; \frac{\partial RSS}{\partial\vb} \;=\;
+\begin{bmatrix}
+\dfrac{\partial RSS}{\partial\beta_0}\\[2mm] \dfrac{\partial RSS}{\partial\beta_1}\\ \vdots\\ \dfrac{\partial RSS}{\partial\beta_{k-1}}
+\end{bmatrix}_{k\times 1}
+\]
+<p>En un mínimo, mover un poquito cualquier parámetro no puede bajar RSS, así que <b>todas</b> las parciales valen cero a la vez. Eso es \(\nabla_{\vb}RSS=\mathbf 0\): un sistema de \(k\) ecuaciones, una por parámetro.</p>
+<div class="card note">
+  <span class="tag">Regla de oro</span>
+  <p>El gradiente de una función <i>escalar</i> respecto de \(\vb\) tiene siempre la misma forma que \(\vb\): \(k\times1\). Sirve como control: si al derivar algo te da \(1\times k\), \(n\times 1\) o un número suelto, hay un error.</p>
+</div>
+
+<h3>5.2. Primero, la versión escalar</h3>
+<p>Para ver que no hay nada mágico, tomemos el caso más chico: un solo parámetro, sin intercepto, \(y_i=\beta x_i+\epsilon_i\). Expandiendo el cuadrado:</p>
+\[ RSS(\beta)=\sum_{i=1}^n (y_i-\beta x_i)^2 = \sum y_i^2 \;-\; 2\beta\sum x_iy_i \;+\; \beta^2\sum x_i^2 \]
+<p>Es una parábola en \(\beta\): una constante, menos \(2\beta\) por un número, más \(\beta^2\) por un número positivo. Se deriva con las tres reglas de siempre:</p>
+\[ \frac{d}{d\beta}(c)=0, \qquad \frac{d}{d\beta}(a\beta)=a, \qquad \frac{d}{d\beta}(A\beta^2)=2A\beta \]
+\[ \frac{dRSS}{d\beta} = -2\sum x_iy_i + 2\beta\sum x_i^2 = 0 \quad\Longrightarrow\quad \hat\beta=\Big(\sum x_i^2\Big)^{-1}\sum x_iy_i \]
+<p>Ahora comparemos con la versión matricial: <b>es la misma cuenta</b>, con números reemplazados por vectores y matrices (si \(\mX\) tiene una sola columna \(\mathbf x\), las expresiones de la derecha son literalmente las de la izquierda):</p>
+<table>
+  <tr><th>Escalar (1 parámetro)</th><th>Matricial (\(k\) parámetros)</th><th>Dimensión</th></tr>
+  <tr><td>\(\sum y_i^2\)</td><td>\(\vy^T\vy\)</td><td>\(1\times1\)</td></tr>
+  <tr><td>\(\sum x_iy_i\)</td><td>\(\mX^T\vy\)</td><td>\(k\times1\)</td></tr>
+  <tr><td>\(\sum x_i^2\)</td><td>\(\mX^T\mX\)</td><td>\(k\times k\)</td></tr>
+  <tr><td>\(\sum y_i^2 - 2\beta\sum x_iy_i + \beta^2\sum x_i^2\)</td><td>\(\vy^T\vy - 2\vb^T\mX^T\vy + \vb^T\mX^T\mX\vb\)</td><td>\(1\times1\)</td></tr>
+  <tr><td>\(\frac{d}{d\beta}(a\beta)=a\)</td><td>Regla 1: \(\nabla(\va^T\vb)=\va\)</td><td>\(k\times1\)</td></tr>
+  <tr><td>\(\frac{d}{d\beta}(A\beta^2)=2A\beta\)</td><td>Regla 2: \(\nabla(\vb^T\mA\vb)=(\mA+\mA^T)\vb\)</td><td>\(k\times1\)</td></tr>
+  <tr><td>\(-2\sum x_iy_i + 2\beta\sum x_i^2\)</td><td>\(-2\mX^T\vy + 2\mX^T\mX\vb\)</td><td>\(k\times1\)</td></tr>
+  <tr><td>\(\hat\beta=(\sum x_i^2)^{-1}\sum x_iy_i\)</td><td>\(\vbh=(\mX^T\mX)^{-1}\mX^T\vy\)</td><td>\(k\times1\)</td></tr>
+</table>
+<p>Lo único que falta es convencerse de que las reglas matriciales son ciertas. Se prueban todas con el mismo método.</p>
+
+<h3>5.3. Las tres reglas, derivadas despacio</h3>
+<div class="card">
+  <span class="tag">Método para cualquier regla</span>
+  <ol>
+    <li>Escribir la expresión matricial como una <b>suma de componentes</b> (son sólo números).</li>
+    <li>Derivar respecto de <b>una componente genérica</b> \(\beta_m\), con las reglas de una variable.</li>
+    <li>Reconocer el resultado como la <b>componente \(m\)</b> de algún vector conocido.</li>
+    <li><b>Apilar</b> las \(k\) componentes.</li>
+  </ol>
+</div>
+<p class="small">En esta subsección \(\va\), \(\mA\) y \(\vb\) son genéricos y sus componentes se numeran \(1,\dots,k\).</p>
+
+<h4>Regla 1. Si \(\va\) es un vector constante: \(\;\dfrac{\partial}{\partial\vb}(\va^T\vb) = \va\)</h4>
+<p><b>Con \(k=2\), a mano.</b> \(\va^T\vb = a_1\beta_1 + a_2\beta_2\). Entonces</p>
+\[ \frac{\partial}{\partial\beta_1}(a_1\beta_1 + a_2\beta_2) = a_1, \qquad \frac{\partial}{\partial\beta_2}(a_1\beta_1 + a_2\beta_2) = a_2 \quad\Longrightarrow\quad \nabla(\va^T\vb)=\begin{bmatrix}a_1\\a_2\end{bmatrix}=\va \]
+<p><b>En general.</b> \(\va^T\vb=\sum_{j=1}^k a_j\beta_j\). Al derivar respecto de \(\beta_m\), todos los términos con \(j\neq m\) no contienen \(\beta_m\) (son constantes, derivada 0) y el término \(j=m\) es \(a_m\beta_m\), cuya derivada es \(a_m\):</p>
+\[ \frac{\partial}{\partial\beta_m}\sum_{j} a_j\beta_j = a_m \quad\Longrightarrow\quad \nabla(\va^T\vb)=\va \]
+<p>Como \(\va^T\vb\) y \(\vb^T\va\) son el mismo número (P5), también \(\nabla(\vb^T\va)=\va\). Es la versión vectorial de \(\frac{d}{d\beta}(a\beta)=a\).</p>
+
+<h4>Regla 2. Si \(\mA\) es una matriz constante: \(\;\dfrac{\partial}{\partial\vb}(\vb^T\mA\vb) = (\mA + \mA^T)\vb\)</h4>
+<p><b>Con \(k=2\), a mano</b>, con \(\mA=\begin{bmatrix}a_{11}&a_{12}\\a_{21}&a_{22}\end{bmatrix}\) <i>no</i> necesariamente simétrica. Primero \(\mA\vb=\begin{bmatrix}a_{11}\beta_1+a_{12}\beta_2\\a_{21}\beta_1+a_{22}\beta_2\end{bmatrix}\), y multiplicando por \(\vb^T\) a la izquierda:</p>
+\[ \vb^T\mA\vb = a_{11}\beta_1^2 + a_{12}\beta_1\beta_2 + a_{21}\beta_2\beta_1 + a_{22}\beta_2^2 = a_{11}\beta_1^2 + (a_{12}+a_{21})\beta_1\beta_2 + a_{22}\beta_2^2 \]
+<p>Derivando cada parcial (con \(\beta_2\) fija en la primera y \(\beta_1\) fija en la segunda):</p>
+\[
+\frac{\partial}{\partial\beta_1} = 2a_{11}\beta_1 + (a_{12}+a_{21})\beta_2, \qquad
+\frac{\partial}{\partial\beta_2} = (a_{12}+a_{21})\beta_1 + 2a_{22}\beta_2
+\]
+<p>Apilando y escribiendo como matriz por vector:</p>
+\[ \nabla(\vb^T\mA\vb) = \begin{bmatrix} 2a_{11} & a_{12}+a_{21}\\ a_{21}+a_{12} & 2a_{22}\end{bmatrix}\begin{bmatrix}\beta_1\\\beta_2\end{bmatrix} = (\mA+\mA^T)\vb \]
+<p>porque \(\mA+\mA^T=\begin{bmatrix}a_{11}+a_{11}&a_{12}+a_{21}\\a_{21}+a_{12}&a_{22}+a_{22}\end{bmatrix}\). ✓</p>
+<p><b>En general.</b> \(\vb^T\mA\vb=\sum_{i}\sum_{j}\beta_i A_{ij}\beta_j\). La variable \(\beta_m\) aparece en dos lugares: como \(\beta_i\) (cuando \(i=m\)) y como \(\beta_j\) (cuando \(j=m\)). Por la regla del producto se suman las dos contribuciones:</p>
+\[ \frac{\partial}{\partial\beta_m}\sum_i\sum_j \beta_i A_{ij}\beta_j \;=\; \underbrace{\sum_j A_{mj}\beta_j}_{(\mA\vb)_m} \;+\; \underbrace{\sum_i A_{im}\beta_i}_{(\mA^T\vb)_m} \]
+<p>(El término \(i=j=m\) es \(A_{mm}\beta_m^2\), con derivada \(2A_{mm}\beta_m\): aparece una vez en cada suma, así que está bien contado.) Apilando: \(\nabla(\vb^T\mA\vb)=\mA\vb+\mA^T\vb=(\mA+\mA^T)\vb\).</p>
+<div class="card note">
+  <span class="tag">Por qué aparece \(\mA+\mA^T\)</span>
+  <p>En \(\vb^T\mA\vb\) los coeficientes \(a_{12}\) y \(a_{21}\) siempre aparecen sumados (multiplican al mismo \(\beta_1\beta_2\)): la forma cuadrática sólo "ve" la parte simétrica de \(\mA\). Si \(\mA\) ya es simétrica, \(\mA+\mA^T=2\mA\) y queda \(\nabla(\vb^T\mA\vb)=2\mA\vb\): la versión vectorial de \(\frac{d}{d\beta}(A\beta^2)=2A\beta\).</p>
+</div>
+
+<h4>Regla 3. La derivada de una constante respecto de \(\vb\) es cero</h4>
+<p>Si \(c\) no depende de \(\vb\), cada parcial \(\partial c/\partial\beta_m\) es \(0\); apiladas forman el <b>vector</b> nulo \(\mathbf 0\) de \(k\times1\) (no el número 0: respeta la regla de oro).</p>
+<p>Además, como cada derivada parcial es lineal, el gradiente también: <b>el gradiente de una suma es la suma de gradientes, y las constantes multiplicativas salen afuera</b>. Por eso se puede derivar término a término.</p>
+
+<h3>5.4. Aplicación a RSS, término a término</h3>
 <p>Aplicamos estas reglas a nuestra función:</p>
 \[ RSS(\vb) = \underbrace{\vy^T\vy}_{(1)} - \underbrace{2\vb^T\mX^T\vy}_{(2)} + \underbrace{\vb^T\mX^T\mX\vb}_{(3)} \]
 <p>Derivamos cada término por separado.</p>
 
 <h4>Primer término</h4>
+<div class="step" tabindex="0" data-p="Regla 3">
 \[ \frac{\partial}{\partial\vb}(\vy^T\vy) = \mathbf 0 \]
+<aside class="anno">
+  <b class="anno-h">Regla 3 — constante</b>
+  <p>\(\vy^T\vy=\sum_i y_i^2\) sólo depende de los datos. Mover cualquier \(\beta_m\) no lo cambia: todas las parciales valen 0 y el resultado es el vector nulo de \(k\times1\).</p>
+</aside>
+</div>
 <p>Esto ocurre porque \(\vy\) es un vector de observaciones conocidas y no depende de los parámetros.</p>
 
 <h4>Segundo término</h4>
+<div class="step" tabindex="0" data-p="Regla 1">
 \[ \frac{\partial}{\partial\vb}(-2\vb^T\mX^T\vy) = -2\mX^T\vy \]
-<p class="small">Detalle: \(\vb^T\mX^T\vy = \vb^T\va\) con \(\va=\mX^T\vy\) constante (\(k\times1\)); como es un escalar, \(\vb^T\va=\va^T\vb\) y se aplica la Regla 1.</p>
+<aside class="anno">
+  <b class="anno-h">Regla 1 con \(\va=\mX^T\vy\)</b>
+  <p>Parece complicado, pero \(\mX^T\vy\) es un <b>vector fijo</b> de \(k\times1\): llamémoslo \(\va\), con componentes \(a_m=\sum_i x_{im}y_i\). No contiene \(\vb\).</p>
+  <p>El término es \(-2\,\vb^T\va\); como \(\vb^T\va=\va^T\vb\) (P5), la Regla 1 da \(\nabla=-2\va=-2\mX^T\vy\). El \(-2\) es una constante y sale afuera.</p>
+  <a class="anno-link" href="#P10">derivación completa →</a>
+</aside>
+</div>
 
 <h4>Tercer término</h4>
 \[ \frac{\partial}{\partial\vb}(\vb^T\mX^T\mX\vb) \]
-<p>Aplicamos la regla de derivación de formas cuadráticas (Regla 2 con \(\mA=\mX^T\mX\)):</p>
+<p>Aplicamos la regla de derivación de formas cuadráticas:</p>
+<div class="step" tabindex="0" data-p="Regla 2">
 \[ = \left(\mX^T\mX + (\mX^T\mX)^T\right)\vb \]
-<p>Como \((\mX^T\mX)^T = \mX^T\mX\), la matriz \(\mX^T\mX\) es simétrica <a class="ref" href="#P7">P7</a>. Por lo tanto:</p>
+<aside class="anno">
+  <b class="anno-h">Regla 2 con \(\mA=\mX^T\mX\)</b>
+  <p>Agrupando \(\vb^T\mX^T\mX\vb=\vb^T(\mX^T\mX)\vb\), la expresión tiene exactamente la forma \(\vb^T\mA\vb\) con \(\mA=\mX^T\mX\): una matriz \(k\times k\) que no depende de \(\vb\). Su gradiente es \((\mA+\mA^T)\vb\).</p>
+  <a class="anno-link" href="#P11">derivación completa →</a>
+</aside>
+</div>
+<p>Como:</p>
+<div class="step" tabindex="0" data-p="P7">
+\[ (\mX^T\mX)^T = \mX^T\mX \]
+<aside class="anno">
+  <b class="anno-h">P7 — \(\mX^T\mX\) es simétrica</b>
+  <p>Por P4, \((\mX^T\mX)^T=\mX^T(\mX^T)^T\), y por P3 \((\mX^T)^T=\mX\). Otra forma de verlo: el elemento \((i,j)\) es el producto interno entre las columnas \(i\) y \(j\) de \(\mX\), que no cambia si se intercambian.</p>
+  <a class="anno-link" href="#P7">derivación completa →</a>
+</aside>
+</div>
+<p>la matriz \(\mX^T\mX\) es simétrica. Por lo tanto:</p>
 \[ = 2\mX^T\mX\vb \]
 <p>Juntando los tres resultados obtenemos el gradiente:</p>
+<div class="step" tabindex="0" data-p="control">
 \[ \boxed{\nabla_{\vb} RSS = -2\mX^T\vy + 2\mX^T\mX\vb} \]
+<aside class="anno">
+  <b class="anno-h">Control de dimensiones</b>
+  <p>\(\mX^T\vy\): \((k\times n)(n\times1)=k\times1\). &nbsp; \(\mX^T\mX\vb\): \((k\times k)(k\times1)=k\times1\). Misma forma que \(\vb\), como exige la regla de oro. ✓</p>
+  <p>Forma compacta equivalente: \(\nabla_{\vb}RSS=-2\mX^T(\vy-\mX\vb)\) (es la que se usa, por ejemplo, en descenso por gradiente).</p>
+</aside>
+</div>
+
+<h3>5.5. Chequeo: el mismo gradiente sin reglas matriciales</h3>
+<p>Para confirmar el resultado (y como camino alternativo si en un examen no te acordás las reglas), derivemos directamente la forma con sumas. Escribimos \(x_{i0}=1\) para la columna de unos, así \(e_i = y_i-\sum_{j=0}^{k-1}x_{ij}\beta_j\) y</p>
+\[ RSS(\vb)=\sum_{i=1}^n e_i^2 \]
+<p>Por la regla de la cadena, con \(\partial e_i/\partial\beta_m = -x_{im}\) (en \(e_i\) el único término que contiene \(\beta_m\) es \(-x_{im}\beta_m\)):</p>
+\[ \frac{\partial RSS}{\partial\beta_m} = \sum_{i=1}^n 2e_i\,\frac{\partial e_i}{\partial\beta_m} = -2\sum_{i=1}^n x_{im}\,e_i \]
+<p>La suma \(\sum_i x_{im}e_i\) es el producto interno entre la columna \(m\) de \(\mX\) y \(\ve\), es decir la componente \(m\) de \(\mX^T\ve\). Apilando las \(k\) componentes:</p>
+\[ \nabla_{\vb}RSS = -2\mX^T\ve = -2\mX^T(\vy-\mX\vb) = -2\mX^T\vy+2\mX^T\mX\vb \]
+<p>Es el mismo resultado que con las reglas matriciales. ✓</p>
+<div class="card note">
+  <span class="tag">Lo que muestra este camino</span>
+  <p>El gradiente es \(-2\mX^T\ve\). Anularlo es pedir \(\mX^T\ve=\mathbf 0\): que los residuos sean perpendiculares a cada columna de \(\mX\). Es la misma condición que aparece en la interpretación geométrica (§9).</p>
+</div>
 
 <!-- ============================================================ -->
 <h2 id="s6">6. Encontrar el punto crítico: ecuaciones normales</h2>
 <p>Para encontrar un mínimo, igualamos el gradiente a cero:</p>
+<div class="step" tabindex="0" data-p="nota">
 \[ -2\mX^T\vy + 2\mX^T\mX\vbh = \mathbf 0 \]
+<aside class="anno">
+  <b class="anno-h">Un sistema de \(k\) ecuaciones</b>
+  <p>El \(\mathbf 0\) es el vector nulo de \(k\times1\): cada fila es una ecuación \(\partial RSS/\partial\beta_m=0\). A partir de acá se escribe \(\vbh\) en lugar de \(\vb\) porque ya no hablamos de un \(\vb\) cualquiera sino del que anula el gradiente.</p>
+</aside>
+</div>
 <p>Dividimos ambos lados por 2:</p>
 \[ -\mX^T\vy + \mX^T\mX\vbh = \mathbf 0 \]
 <p>Reordenamos. Esta expresión se conoce como <b>ecuaciones normales (Normal Equations)</b>:</p>
+<div class="step" tabindex="0" data-p="nota">
 \[ \boxed{\mX^T\mX\vbh = \mX^T\vy} \]
+<aside class="anno">
+  <b class="anno-h">Cómo leerlas fila por fila</b>
+  <p>La ecuación \(m\) dice \(\sum_i x_{im}(y_i-\hat y_i)=0\). En la regresión simple (\(k=2\)) son dos ecuaciones: \(\sum_i e_i=0\) (fila de la columna de unos) y \(\sum_i x_ie_i=0\).</p>
+</aside>
+</div>
 <p>Hasta este punto encontramos la condición que deben cumplir los coeficientes para que el gradiente sea cero. Son \(k\) ecuaciones lineales con \(k\) incógnitas.</p>
 
 <!-- ============================================================ -->
 <h2 id="s7">7. Despeje del estimador OLS</h2>
-<p>Para despejar el vector de coeficientes, necesitamos multiplicar (por izquierda) ambos lados de las ecuaciones normales por la inversa de \(\mX^T\mX\) <a class="ref" href="#P9">P9</a>.</p>
-<p>Suponiendo que esta matriz es invertible (lo es si y sólo si \(\operatorname{rank}(\mX)=k\), <a class="ref" href="#P8">P8</a>):</p>
+<p>Para despejar el vector de coeficientes, necesitamos multiplicar (por izquierda) ambos lados de las ecuaciones normales por la inversa de \(\mX^T\mX\). Suponiendo que esta matriz es invertible:</p>
+<div class="step" tabindex="0" data-p="P9 · P8">
 \[ (\mX^T\mX)^{-1}\mX^T\mX\vbh = (\mX^T\mX)^{-1}\mX^T\vy \]
+<aside class="anno">
+  <b class="anno-h">P9 · P8 — Multiplicar por la inversa, por izquierda</b>
+  <p>Se multiplica <b>a los dos lados y del mismo lado</b> (la izquierda), así la igualdad se mantiene. Por la derecha ni siquiera cierran las dimensiones: \(\vbh\) es \(k\times1\).</p>
+  <p>¿Cuándo existe \((\mX^T\mX)^{-1}\)? P8: si y sólo si \(\operatorname{rank}(\mX)=k\) (columnas linealmente independientes, sin multicolinealidad perfecta).</p>
+  <a class="anno-link" href="#P8">derivación completa →</a>
+</aside>
+</div>
 <p>Como el producto de una matriz inversa por la matriz original es la identidad:</p>
+<div class="step" tabindex="0" data-p="P9">
 \[ \mI\vbh = (\mX^T\mX)^{-1}\mX^T\vy \]
+<aside class="anno">
+  <b class="anno-h">P9 — \(\mA^{-1}\mA=\mI\), \(\mI\vv=\vv\)</b>
+  <p>Por asociatividad: \((\mX^T\mX)^{-1}(\mX^T\mX)\vbh=\big[(\mX^T\mX)^{-1}(\mX^T\mX)\big]\vbh=\mI\vbh=\vbh\).</p>
+  <p>Ojo: hay que invertir el bloque \(\mX^T\mX\) entero. No se puede "cancelar" \(\mX^T\) y \(\mX\) por separado: \(\mX\) es \(n\times k\), no es cuadrada y no tiene inversa.</p>
+  <a class="anno-link" href="#P9">derivación completa →</a>
+</aside>
+</div>
 <p>Finalmente:</p>
 <div class="card result">
   <span class="tag">Resultado final</span>
@@ -353,9 +618,18 @@ RSS(\vb) = \vy^T\vy &- \vy^T\mX\vb \\
 <p>Hasta ahora encontramos un punto crítico, pero todavía debemos demostrar que corresponde a un mínimo y no a un máximo o punto de inflexión.</p>
 <p>Para ello, calculamos la matriz Hessiana, que contiene las segundas derivadas parciales de la función objetivo. Partimos del gradiente:</p>
 \[ \nabla RSS = -2\mX^T\vy + 2\mX^T\mX\vb \]
-<p>Derivamos nuevamente respecto de \(\vb\) <a class="ref" href="#P12">P12</a>:</p>
+<p>Derivamos nuevamente respecto de \(\vb\):</p>
+<div class="step" tabindex="0" data-p="P12">
 \[ \boxed{H = 2\mX^T\mX} \]
-<p>Para que el punto crítico sea un mínimo, la Hessiana debe ser semidefinida positiva. Veamos por qué se cumple <a class="ref" href="#P8">P8</a>. Para cualquier vector \(\vv\):</p>
+<aside class="anno">
+  <b class="anno-h">P12 — Derivar el gradiente otra vez</b>
+  <p>\(-2\mX^T\vy\) no depende de \(\vb\): se anula. \(2\mX^T\mX\vb\) es lineal en \(\vb\): su componente \(m\) es \(2\sum_j(\mX^T\mX)_{mj}\beta_j\), y su derivada respecto de \(\beta_j\) es \(2(\mX^T\mX)_{mj}\). Esa es la entrada \((m,j)\) de \(H\).</p>
+  <p>Análogo escalar: \(\frac{d}{d\beta}(2A\beta)=2A\). La Hessiana es constante, como la segunda derivada de una parábola.</p>
+  <a class="anno-link" href="#P12">derivación completa →</a>
+</aside>
+</div>
+<p>Para que el punto crítico sea un mínimo, la Hessiana debe ser semidefinida positiva. Veamos por qué se cumple. Para cualquier vector \(\vv\):</p>
+<div class="step" tabindex="0" data-p="P4 · P2">
 \[
 \begin{aligned}
 \vv^T H\vv &= 2\vv^T\mX^T\mX\vv \\
@@ -364,16 +638,46 @@ RSS(\vb) = \vy^T\vy &- \vy^T\mX\vb \\
 &\ge 0
 \end{aligned}
 \]
-<p>Por lo tanto, la Hessiana es semidefinida positiva y la función RSS es convexa. Esto significa que cualquier punto crítico es un mínimo global <a class="ref" href="#P13">P13</a>.</p>
+<aside class="anno">
+  <b class="anno-h">P4 · P2 — Reconocer una norma al cuadrado</b>
+  <p>Línea 1→2: \(\vv^T\mX^T=(\mX\vv)^T\), que es P4 leída de derecha a izquierda. Línea 2→3: un vector por sí mismo es su norma al cuadrado (P2). Línea 3→4: una suma de cuadrados nunca es negativa.</p>
+  <a class="anno-link" href="#P8">derivación completa →</a>
+</aside>
+</div>
+<p>Por lo tanto, la Hessiana es semidefinida positiva y la función RSS es convexa.</p>
+<div class="step" tabindex="0" data-p="P13">
+<p>Esto significa que cualquier punto crítico es un mínimo global.</p>
+<aside class="anno">
+  <b class="anno-h">P13 — Prueba directa del mínimo global</b>
+  <p>Como RSS es cuadrática, se ve sin teoremas: para cualquier desplazamiento \(\vv\),</p>
+  <p>\(RSS(\vbh+\vv)=RSS(\vbh)+\|\mX\vv\|^2\ge RSS(\vbh)\)</p>
+  <p>(el término cruzado es \(-2\vv^T\mX^T\ve=0\) por las ecuaciones normales). Ningún otro \(\vb\) da menos RSS.</p>
+  <a class="anno-link" href="#P13">derivación completa →</a>
+</aside>
+</div>
+<div class="step" tabindex="0" data-p="P8">
 <p>Además, si \(\mX\) tiene rango columna completo, la Hessiana es definida positiva y el mínimo es único. Esta última condición equivale a que:</p>
 \[ \operatorname{rank}(\mX) = k \]
+<aside class="anno">
+  <b class="anno-h">P8 — Definida positiva ⇔ rango completo</b>
+  <p>\(\vv^TH\vv=2\|\mX\vv\|^2\) vale 0 sólo si \(\mX\vv=\sum_j v_j\mathbf x_j=\mathbf 0\), una combinación lineal de las columnas que da cero. Si las columnas son linealmente independientes, eso obliga a \(\vv=\mathbf 0\): \(H\) es definida positiva, el mínimo es único y \(\mX^T\mX\) es invertible.</p>
+  <a class="anno-link" href="#P8">derivación completa →</a>
+</aside>
+</div>
 <p>Es decir, las columnas de la matriz de diseño deben ser linealmente independientes. En términos estadísticos, esto implica que no existe <b>multicolinealidad perfecta</b> entre las variables explicativas. (Requiere en particular \(n\ge k\): al menos tantas observaciones como parámetros.)</p>
 
 <!-- ============================================================ -->
 <h2 id="s9">9. Interpretación geométrica del estimador OLS</h2>
 <p>Existe una interpretación geométrica muy interesante de la solución obtenida. Recordemos que:</p>
+<div class="step" tabindex="0" data-p="P1">
 \[ \hat\vy = \mX\vbh \]
-<p>Esto significa que los valores predichos son combinaciones lineales de las columnas de \(\mX\) <a class="ref" href="#P1">P1</a>. Por lo tanto, \(\hat\vy\) pertenece al espacio columna de \(\mX\).</p>
+<aside class="anno">
+  <b class="anno-h">P1 — Combinación lineal de columnas</b>
+  <p>\(\mX\vbh=\hat\beta_0\mathbf x_0+\hat\beta_1\mathbf x_1+\dots+\hat\beta_{k-1}\mathbf x_{k-1}\), donde \(\mathbf x_j\) es la columna \(j\) de \(\mX\) y los \(\hat\beta_j\) son los pesos. Cambiar \(\vb\) mueve el punto <b>dentro</b> del espacio columna, nunca fuera de él.</p>
+  <a class="anno-link" href="#P1">derivación completa →</a>
+</aside>
+</div>
+<p>Esto significa que los valores predichos son combinaciones lineales de las columnas de \(\mX\). Por lo tanto, \(\hat\vy\) pertenece al espacio columna de \(\mX\).</p>
 <p>El estimador OLS encuentra el vector de predicciones que se encuentra dentro de ese espacio y que minimiza la distancia euclidiana respecto del vector de observaciones \(\vy\).</p>
 
 <figure>
@@ -388,18 +692,13 @@ RSS(\vb) = \vy^T\vy &- \vy^T\mX\vb \\
     <text x="58" y="250" font-size="15" fill="var(--accent)" font-style="italic">espacio columna de X</text>
     <circle cx="120" cy="212" r="3" fill="currentColor"/>
     <text x="96" y="208" font-size="14" fill="currentColor">O</text>
-    <!-- y -->
     <line x1="120" y1="212" x2="358" y2="62" stroke="currentColor" stroke-width="2" marker-end="url(#arr)"/>
     <text x="215" y="118" font-size="16" fill="currentColor" font-weight="600">y</text>
-    <!-- y hat -->
     <line x1="120" y1="212" x2="357" y2="200" stroke="var(--accent)" stroke-width="2.4" marker-end="url(#arr)"/>
     <text x="205" y="228" font-size="15" fill="var(--accent)" font-weight="600">ŷ = X β̂</text>
-    <!-- residual -->
     <line x1="360" y1="200" x2="360" y2="64" stroke="var(--warn)" stroke-width="2.2" stroke-dasharray="6 4" marker-end="url(#arr)"/>
     <text x="370" y="130" font-size="15" fill="var(--warn)" font-weight="600">e = y − ŷ</text>
-    <!-- right angle -->
     <polyline points="360,186 373,185 373,199" fill="none" stroke="currentColor" stroke-width="1.2"/>
-    <!-- other point in plane -->
     <line x1="120" y1="212" x2="290" y2="165" stroke="var(--muted)" stroke-width="1.3" marker-end="url(#arr)"/>
     <text x="252" y="160" font-size="13" fill="var(--muted)">Xb (otro b)</text>
     <line x1="292" y1="165" x2="358" y2="64" stroke="var(--muted)" stroke-width="1" stroke-dasharray="2 3"/>
@@ -413,12 +712,25 @@ RSS(\vb) = \vy^T\vy &- \vy^T\mX\vb \\
   <li>\(\hat\vy\): proyección de \(\vy\) sobre el espacio columna de \(\mX\).</li>
   <li>\(\ve = \vy - \hat\vy\): vector de residuos, perpendicular al espacio columna de \(\mX\).</li>
 </ul>
-<p>Esta perpendicularidad (ortogonal a <i>cada</i> columna de \(\mX\), es decir, \(\mathbf x_j^T\ve = 0\) para todo \(j\)) se expresa matemáticamente como:</p>
+<p>Esta perpendicularidad se expresa matemáticamente como:</p>
+<div class="step" tabindex="0" data-p="P2">
 \[ \mX^T\ve = \mathbf 0 \]
+<aside class="anno">
+  <b class="anno-h">P2 — \(k\) perpendicularidades a la vez</b>
+  <p>La fila \(j\) de \(\mX^T\) es la columna \(j\) de \(\mX\). Entonces \((\mX^T\ve)_j=\mathbf x_j^T\ve\): el producto interno entre la columna \(j\) y los residuos. Que valga 0 significa que son perpendiculares. Si \(\ve\) es perpendicular a todas las columnas, lo es a cualquier combinación de ellas, o sea a todo el plano.</p>
+  <a class="anno-link" href="#P2">derivación completa →</a>
+</aside>
+</div>
 <p>Reemplazando los residuos:</p>
 \[ \mX^T(\vy - \mX\vbh) = \mathbf 0 \]
 <p>Distribuyendo:</p>
+<div class="step" tabindex="0" data-p="P6">
 \[ \mX^T\vy - \mX^T\mX\vbh = \mathbf 0 \]
+<aside class="anno">
+  <b class="anno-h">P6 — Distributiva</b>
+  <p>\(\mX^T(\vy-\mX\vbh)=\mX^T\vy-\mX^T\mX\vbh\), con \(\mX^T\) siempre a la izquierda.</p>
+</aside>
+</div>
 <p>Obtenemos nuevamente las ecuaciones normales. Por lo tanto, las ecuaciones normales también pueden interpretarse como una condición de ortogonalidad: <b>los residuos OLS son ortogonales a todas las columnas de la matriz de diseño</b>.</p>
 
 <div class="card note">
@@ -437,18 +749,31 @@ RSS(\vb) = \vy^T\vy &- \vy^T\mX\vb \\
 <p>Reemplazamos el modelo poblacional:</p>
 \[ \vy = \mX\vb + \veps \]
 <p>Entonces:</p>
+<div class="step" tabindex="0" data-p="P6 · P9">
 \[
 \begin{aligned}
 \vbh &= (\mX^T\mX)^{-1}\mX^T(\mX\vb + \veps) \\
-&= \underbrace{(\mX^T\mX)^{-1}\mX^T\mX}_{\mI}\,\vb + (\mX^T\mX)^{-1}\mX^T\veps
+&= (\mX^T\mX)^{-1}\mX^T\mX\vb + (\mX^T\mX)^{-1}\mX^T\veps
 \end{aligned}
 \]
+<aside class="anno">
+  <b class="anno-h">P6 · P9 — Distribuir y cancelar</b>
+  <p>Se distribuye \((\mX^T\mX)^{-1}\mX^T\) sobre la suma, respetando que queda a la izquierda (P6). En el primer término, \((\mX^T\mX)^{-1}(\mX^T\mX)=\mI\) (P9), así que queda \(\mI\vb=\vb\).</p>
+</aside>
+</div>
 <p>Simplificando:</p>
 \[ \vbh = \vb + (\mX^T\mX)^{-1}\mX^T\veps \]
 <p>Si asumimos <b>exogeneidad</b>:</p>
 \[ E[\veps \mid \mX] = \mathbf 0 \]
-<p>Tomando esperanza condicional (condicionado a \(\mX\), la matriz \((\mX^T\mX)^{-1}\mX^T\) es constante y sale de la esperanza <a class="ref" href="#P14">P14</a>):</p>
+<p>Tomando esperanza condicional:</p>
+<div class="step" tabindex="0" data-p="P14">
 \[ E[\vbh \mid \mX] = \vb + (\mX^T\mX)^{-1}\mX^T E[\veps\mid\mX] \]
+<aside class="anno">
+  <b class="anno-h">P14 — Lo que depende de \(\mX\) sale de la esperanza</b>
+  <p>Al condicionar en \(\mX\), la matriz \(\mA=(\mX^T\mX)^{-1}\mX^T\) es una constante, y por linealidad de la esperanza \(E[\mA\veps\mid\mX]=\mA\,E[\veps\mid\mX]\). \(\vb\) es un vector fijo (no aleatorio): \(E[\vb\mid\mX]=\vb\). La exogeneidad anula el segundo término.</p>
+  <a class="anno-link" href="#P14">derivación completa →</a>
+</aside>
+</div>
 <p>Por lo tanto:</p>
 \[ \boxed{E[\vbh \mid \mX] = \vb} \]
 <p>El estimador OLS es insesgado bajo el supuesto de exogeneidad.</p>
@@ -456,16 +781,31 @@ RSS(\vb) = \vy^T\vy &- \vy^T\mX\vb \\
 <h3>10.2. Varianza</h3>
 <p>Si adicionalmente asumimos <b>homocedasticidad</b> y <b>ausencia de correlación entre errores</b>:</p>
 \[ \operatorname{Var}(\veps\mid\mX) = \sigma^2\mI \]
-<p>Entonces, como \(\vb\) es constante y no aporta varianza, y usando \(\operatorname{Var}(\mA\veps)=\mA\operatorname{Var}(\veps)\mA^T\) con \(\mA=(\mX^T\mX)^{-1}\mX^T\) <a class="ref" href="#P15">P15</a>:</p>
+<p>Entonces:</p>
+<div class="step" tabindex="0" data-p="P15 · P4 · P9">
 \[
 \begin{aligned}
 \operatorname{Var}(\vbh\mid\mX) &= \operatorname{Var}\!\left((\mX^T\mX)^{-1}\mX^T\veps \mid \mX\right) \\
 &= (\mX^T\mX)^{-1}\mX^T(\sigma^2\mI)\mX(\mX^T\mX)^{-1}
 \end{aligned}
 \]
-<p class="small">De dónde sale el último factor: \(\mA^T = \left((\mX^T\mX)^{-1}\mX^T\right)^T = \mX\left((\mX^T\mX)^{-1}\right)^T = \mX(\mX^T\mX)^{-1}\), usando <a class="ref" href="#P4">P4</a>, <a class="ref" href="#P9">P9</a> y <a class="ref" href="#P7">P7</a>.</p>
-<p>Simplificando (el escalar \(\sigma^2\) sale adelante y \(\mX^T\mX(\mX^T\mX)^{-1}=\mI\)):</p>
+<aside class="anno">
+  <b class="anno-h">P15 (+ P4, P9, P7) — Varianza de \(\mA\veps\)</b>
+  <p><b>Línea 1:</b> \(\vbh=\vb+\mA\veps\) con \(\mA=(\mX^T\mX)^{-1}\mX^T\); \(\vb\) es constante y no aporta varianza.</p>
+  <p><b>Línea 2:</b> P15, \(\operatorname{Var}(\mA\veps)=\mA\operatorname{Var}(\veps)\mA^T\). El último factor sale de</p>
+  <p>\(\mA^T=\big((\mX^T\mX)^{-1}\mX^T\big)^T\overset{P4}{=}\mX\big((\mX^T\mX)^{-1}\big)^T\overset{P9,P7}{=}\mX(\mX^T\mX)^{-1}\)</p>
+  <p>(la inversa de una simétrica es simétrica).</p>
+  <a class="anno-link" href="#P15">derivación completa →</a>
+</aside>
+</div>
+<p>Simplificando:</p>
+<div class="step" tabindex="0" data-p="P9">
 \[ \sigma^2(\mX^T\mX)^{-1}\underbrace{\mX^T\mX(\mX^T\mX)^{-1}}_{\mI} \;\Longrightarrow\; \boxed{\operatorname{Var}(\vbh\mid\mX) = \sigma^2(\mX^T\mX)^{-1}} \]
+<aside class="anno">
+  <b class="anno-h">Sacar el escalar y cancelar</b>
+  <p>\(\sigma^2\mI\) es un escalar por la identidad: \(\mX^T(\sigma^2\mI)\mX=\sigma^2\mX^T\mX\), y el \(\sigma^2\) se puede mover adelante. Después, \((\mX^T\mX)(\mX^T\mX)^{-1}=\mI\) (P9).</p>
+</aside>
+</div>
 
 <h3>10.3. Teorema de Gauss-Markov</h3>
 <p>Si se cumplen los supuestos clásicos del modelo lineal:</p>
@@ -542,7 +882,7 @@ RSS(\vb) = \vy^T\vy &- \vy^T\mX\vb \\
 
 <!-- ============================================================ -->
 <h2 id="herramientas">Caja de herramientas: propiedades de matrices utilizadas</h2>
-<p>Cada propiedad está desplegable con su derivación. A la derecha se indica dónde se usa. Notación: \(A_{ij}\) es el elemento fila \(i\), columna \(j\) de \(\mA\); \((\mA\mB)_{ij} = \sum_l A_{il}B_{lj}\).</p>
+<p>Referencia completa: cada propiedad está desplegable con su derivación, y a la derecha se indica en qué secciones se usa. Durante la lectura alcanza con las anotaciones de cada paso; esto es para cuando quieras ver la prueba general. Notación: \(A_{ij}\) es el elemento fila \(i\), columna \(j\) de \(\mA\); \((\mA\mB)_{ij} = \sum_l A_{il}B_{lj}\).</p>
 <div class="toolbar">
   <button type="button" id="openAll">Desplegar todas</button>
   <button type="button" id="closeAll">Plegar todas</button>
@@ -844,6 +1184,29 @@ print(np.allclose(np.linalg.solve(X1.T @ X1, X1.T @ y), [b0, b1]))  # True</code
     var all = function () { return document.querySelectorAll("#herramientas ~ details, #practica ~ details"); };
     document.getElementById("openAll").addEventListener("click", function () { all().forEach(function (d) { d.open = true; }); });
     document.getElementById("closeAll").addEventListener("click", function () { all().forEach(function (d) { d.open = false; }); });
+
+    // Pantallas táctiles (sin hover): tocar un paso abre/cierra su anotación
+    if (window.matchMedia("(hover: none)").matches) {
+      document.addEventListener("click", function (ev) {
+        if (ev.target.closest(".anno a")) return;
+        var step = ev.target.closest(".step");
+        document.querySelectorAll(".step.touch-open").forEach(function (s) { if (s !== step) s.classList.remove("touch-open"); });
+        if (step && !ev.target.closest(".anno")) step.classList.toggle("touch-open");
+      });
+    }
+
+    // Botón flotante: anotaciones al pasar el mouse / siempre visibles (se recuerda la elección)
+    var tgl = document.getElementById("annoToggle");
+    function setAll(on) {
+      document.body.classList.toggle("anno-all", on);
+      tgl.setAttribute("aria-pressed", on ? "true" : "false");
+      tgl.textContent = on ? "Anotaciones: siempre visibles" : "Anotaciones: al pasar el mouse";
+      try { localStorage.setItem("ols-anno-all", on ? "1" : "0"); } catch (e) {}
+    }
+    var saved = null;
+    try { saved = localStorage.getItem("ols-anno-all"); } catch (e) {}
+    setAll(saved === "1");
+    tgl.addEventListener("click", function () { setAll(!document.body.classList.contains("anno-all")); });
 
     // Al imprimir, desplegar todo
     window.addEventListener("beforeprint", function () { document.querySelectorAll("details").forEach(function (d) { d.open = true; }); });

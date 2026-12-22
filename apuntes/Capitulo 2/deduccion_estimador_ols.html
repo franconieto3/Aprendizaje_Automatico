@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deducción del estimador OLS</title>
+
+<!-- KaTeX (requiere conexión la primera vez que se abre) -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+
+<style>
+  :root {
+    --bg: #fbfaf7;
+    --fg: #1f2328;
+    --muted: #5b6470;
+    --line: #e2ded6;
+    --card: #ffffff;
+    --accent: #0f766e;
+    --accent-soft: #e6f4f2;
+    --warn: #9a5b00;
+    --warn-soft: #fff4e0;
+    --ok: #15803d;
+    --ok-soft: #eaf7ee;
+    --code-bg: #f3f1ec;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #15171a;
+      --fg: #e6e6e3;
+      --muted: #a0a7b0;
+      --line: #2e3238;
+      --card: #1c1f23;
+      --accent: #5eead4;
+      --accent-soft: #15302d;
+      --warn: #fbbf24;
+      --warn-soft: #2d2412;
+      --ok: #4ade80;
+      --ok-soft: #13281a;
+      --code-bg: #22262b;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font: 17px/1.65 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main { max-width: 860px; margin: 0 auto; padding: 2.5rem 1.25rem 5rem; }
+  header { border-bottom: 1px solid var(--line); margin-bottom: 2rem; padding-bottom: 1.25rem; }
+  .eyebrow { color: var(--accent); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; font-size: .8rem; margin: 0; }
+  h1 { font-size: 2rem; line-height: 1.2; margin: .35rem 0 .5rem; }
+  .sub { color: var(--muted); margin: 0; }
+  h2 { font-size: 1.4rem; margin: 3rem 0 .75rem; padding-top: .5rem; border-top: 1px solid var(--line); }
+  h3 { font-size: 1.1rem; margin: 2rem 0 .5rem; }
+  h4 { font-size: 1rem; margin: 1.5rem 0 .4rem; }
+  p, li { margin: .55rem 0; }
+  a { color: var(--accent); }
+  .katex-display { overflow-x: auto; overflow-y: hidden; padding: .2rem 0; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 1rem 1.25rem;
+    margin: 1.25rem 0;
+  }
+  .card > :first-child { margin-top: 0; }
+  .card > :last-child { margin-bottom: 0; }
+  .card.result { border-color: var(--ok); background: var(--ok-soft); }
+  .card.note { border-left: 4px solid var(--accent); background: var(--accent-soft); }
+  .card.warn { border-left: 4px solid var(--warn); background: var(--warn-soft); }
+  .tag {
+    display: inline-block; font-size: .72rem; font-weight: 600; letter-spacing: .03em;
+    padding: .1rem .5rem; border-radius: 999px; margin-bottom: .4rem;
+    background: var(--accent); color: var(--bg);
+  }
+  .card.result .tag { background: var(--ok); }
+  .card.warn .tag { background: var(--warn); }
+
+  /* píldoras que enlazan a la caja de herramientas */
+  a.ref {
+    display: inline-block; font-size: .72rem; font-weight: 700; text-decoration: none;
+    padding: 0 .45rem; border-radius: 999px; vertical-align: .15em;
+    border: 1px solid var(--accent); color: var(--accent); line-height: 1.5;
+  }
+  a.ref:hover { background: var(--accent); color: var(--bg); }
+
+  nav.toc { columns: 2; column-gap: 2rem; font-size: .95rem; }
+  nav.toc ol { margin: 0; padding-left: 1.3rem; }
+  nav.toc li { margin: .2rem 0; break-inside: avoid; }
+  @media (max-width: 640px) { nav.toc { columns: 1; } }
+
+  details {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    margin: .6rem 0;
+    scroll-margin-top: 1rem;
+  }
+  details > summary {
+    cursor: pointer; padding: .7rem 1rem; font-weight: 600; list-style: none;
+    display: flex; gap: .6rem; align-items: baseline;
+  }
+  details > summary::-webkit-details-marker { display: none; }
+  details > summary::before { content: "▸"; color: var(--accent); transition: transform .15s; }
+  details[open] > summary::before { transform: rotate(90deg); }
+  details > summary .pid { color: var(--accent); font-variant-numeric: tabular-nums; min-width: 2.2rem; }
+  details > summary .used { margin-left: auto; font-weight: 400; color: var(--muted); font-size: .82rem; white-space: nowrap; }
+  details > .body { padding: 0 1.15rem 1rem; border-top: 1px dashed var(--line); }
+  details:target, details.flash { box-shadow: 0 0 0 2px var(--accent); }
+
+  .toolbar { display: flex; gap: .5rem; margin: .5rem 0 1rem; }
+  button {
+    font: inherit; font-size: .85rem; cursor: pointer; color: var(--fg);
+    background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: .3rem .7rem;
+  }
+  button:hover { border-color: var(--accent); }
+
+  table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .95rem; }
+  th, td { border: 1px solid var(--line); padding: .45rem .6rem; text-align: left; vertical-align: top; }
+  th { background: var(--code-bg); }
+
+  pre {
+    background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px;
+    padding: .9rem 1rem; overflow-x: auto; font-size: .86rem; line-height: 1.5;
+  }
+  code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; }
+  p code, li code, td code { background: var(--code-bg); padding: .05rem .3rem; border-radius: 4px; font-size: .9em; }
+
+  ol.steps { counter-reset: s; list-style: none; padding-left: 0; }
+  ol.steps > li { counter-increment: s; position: relative; padding-left: 2.2rem; border-left: 2px solid var(--line); margin-left: .6rem; padding-bottom: .4rem; }
+  ol.steps > li::before {
+    content: counter(s); position: absolute; left: -.8rem; top: .1rem;
+    width: 1.5rem; height: 1.5rem; border-radius: 50%; text-align: center; line-height: 1.5rem;
+    background: var(--accent); color: var(--bg); font-size: .8rem; font-weight: 700;
+  }
+  .small { font-size: .88rem; color: var(--muted); }
+  figure { margin: 1.5rem 0; text-align: center; }
+  figure svg { max-width: 100%; height: auto; }
+  figcaption { font-size: .88rem; color: var(--muted); margin-top: .4rem; }
+
+  @media print {
+    body { font-size: 12pt; background: #fff; color: #000; }
+    .toolbar, nav.toc { display: none; }
+    details { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <p class="eyebrow">Capítulo 2 · Regresión lineal</p>
+  <h1>Deducción del estimador de Mínimos Cuadrados Ordinarios (OLS)</h1>
+  <p class="sub">Transcripción ordenada de la deducción paso a paso, con la caja de herramientas de álgebra matricial (cada propiedad con su derivación) y una receta para replicarlo en una práctica.</p>
+</header>
+
+<!-- ============================================================ -->
+<div class="card result">
+  <span class="tag">En 30 segundos</span>
+  <ul>
+    <li><b>Qué se minimiza:</b> la suma de residuos al cuadrado \( RSS(\vb) = \|\vy - \mX\vb\|^2 = (\vy-\mX\vb)^T(\vy-\mX\vb) \).</li>
+    <li><b>Cómo:</b> se expande, se toma el gradiente y se iguala a cero → <b>ecuaciones normales</b> \( \mX^T\mX\vbh = \mX^T\vy \).</li>
+    <li><b>Resultado</b> (si \( \operatorname{rank}(\mX)=k \), es decir, si \( \mX^T\mX \) es invertible):
+      \[ \boxed{\vbh_{OLS} = (\mX^T\mX)^{-1}\mX^T\vy} \]</li>
+    <li><b>Es mínimo global</b> porque la Hessiana \( 2\mX^T\mX \) es semidefinida positiva (RSS es convexa).</li>
+    <li><b>Geometría:</b> \( \hat{\vy}=\mX\vbh \) es la proyección ortogonal de \( \vy \) sobre el espacio columna de \( \mX \): los residuos cumplen \( \mX^T\ve = \mathbf 0 \).</li>
+  </ul>
+</div>
+
+<p class="small">Las píldoras como <a class="ref" href="#P4">P4</a> llevan a la propiedad de matrices que se usa en ese paso (sección <a href="#herramientas">Caja de herramientas</a>), donde está desplegable con su derivación.</p>
+
+<nav class="toc card">
+  <ol>
+    <li><a href="#s1">Planteamiento del modelo</a></li>
+    <li><a href="#s2">Construcción de la función objetivo</a></li>
+    <li><a href="#s3">Expresión matricial de la función objetivo</a></li>
+    <li><a href="#s4">Desarrollo algebraico</a></li>
+    <li><a href="#s5">Derivación (gradiente)</a></li>
+    <li><a href="#s6">Ecuaciones normales</a></li>
+    <li><a href="#s7">Despeje del estimador</a></li>
+    <li><a href="#s8">¿Es un mínimo?</a></li>
+    <li><a href="#s9">Interpretación geométrica</a></li>
+    <li><a href="#s10">Propiedades del estimador</a></li>
+    <li><a href="#s11">Resumen de la deducción</a></li>
+    <li><a href="#anexo">Anexo: ¿por qué \(RSS=\ve^T\ve\)?</a></li>
+    <li><a href="#herramientas">Caja de herramientas (matrices)</a></li>
+    <li><a href="#practica">Para la práctica</a></li>
+  </ol>
+</nav>
+
+<!-- ============================================================ -->
+<p>El estimador de <b>Mínimos Cuadrados Ordinarios (Ordinary Least Squares, OLS)</b> se obtiene mediante un procedimiento de optimización: buscamos los valores de los parámetros de un modelo de regresión lineal que minimicen la suma de los cuadrados de los residuos.</p>
+<p>Vamos a realizar la deducción paso a paso para el modelo de regresión lineal múltiple, utilizando notación matricial. (El caso de regresión simple, con una sola variable, se recupera como caso particular: ver <a href="#simple">Para la práctica → regresión simple</a>.)</p>
+
+<!-- ============================================================ -->
+<h2 id="s1">1. Planteamiento del modelo</h2>
+<p>Consideremos un modelo de regresión lineal múltiple con \(n\) observaciones y \(k\) parámetros:</p>
+\[ y_i = \beta_0 + \beta_1 x_{i1} + \cdots + \beta_{k-1}x_{i,k-1} + \epsilon_i \]
+<p>Donde:</p>
+<ul>
+  <li>\(y_i\): variable dependiente para la observación \(i\).</li>
+  <li>\(x_{ij}\): valor de la variable explicativa \(j\) para la observación \(i\).</li>
+  <li>\(\beta_0\): término independiente o intercepto.</li>
+  <li>\(\beta_j\): coeficientes que queremos estimar.</li>
+  <li>\(\epsilon_i\): término de error aleatorio.</li>
+</ul>
+<div class="card note">
+  <span class="tag">Ojo con \(k\)</span>
+  <p>\(k\) es el <b>número de columnas de \(\mX\)</b>: el intercepto más \(k-1\) variables explicativas. Así, \(\vb\in\mathbb R^k\) y la condición de unicidad es \(\operatorname{rank}(\mX)=k\). (En el chat original se decía "\(k\) variables explicativas", pero los índices van hasta \(k-1\).)</p>
+</div>
+<p>Es importante distinguir entre los parámetros poblacionales \(\beta_j\), que son desconocidos, y sus estimadores \(\hat\beta_j\), que calcularemos a partir de la muestra.</p>
+<p>Podemos expresar el modelo de manera compacta <a class="ref" href="#P1">P1</a>:</p>
+\[ \vy = \mX\vb + \veps \]
+<p>Donde:</p>
+\[
+\vy = \begin{bmatrix} y_1\\ y_2\\ \vdots\\ y_n \end{bmatrix}_{n\times 1}
+\qquad
+\mX = \begin{bmatrix}
+1 & x_{11} & \cdots & x_{1,k-1}\\
+1 & x_{21} & \cdots & x_{2,k-1}\\
+\vdots & \vdots & \ddots & \vdots\\
+1 & x_{n1} & \cdots & x_{n,k-1}
+\end{bmatrix}_{n\times k}
+\]
+\[
+\vb = \begin{bmatrix} \beta_0\\ \beta_1\\ \vdots\\ \beta_{k-1} \end{bmatrix}_{k\times 1}
+\qquad
+\veps = \begin{bmatrix} \epsilon_1\\ \epsilon_2\\ \vdots\\ \epsilon_n \end{bmatrix}_{n\times 1}
+\]
+<p>La primera columna de \(\mX\) está compuesta por unos porque estamos incluyendo un intercepto en el modelo.</p>
+
+<table>
+  <tr><th>Objeto</th><th>Dimensión</th><th>Qué es</th></tr>
+  <tr><td>\(\vy,\ \hat\vy,\ \ve,\ \veps\)</td><td>\(n\times 1\)</td><td>observaciones, predicciones, residuos, errores</td></tr>
+  <tr><td>\(\mX\)</td><td>\(n\times k\)</td><td>matriz de diseño (una fila por observación)</td></tr>
+  <tr><td>\(\vb,\ \vbh\)</td><td>\(k\times 1\)</td><td>parámetros y su estimador</td></tr>
+  <tr><td>\(\mX^T\mX\)</td><td>\(k\times k\)</td><td>simétrica, semidefinida positiva</td></tr>
+  <tr><td>\(\mX^T\vy\)</td><td>\(k\times 1\)</td><td>vector constante (no depende de \(\vb\))</td></tr>
+  <tr><td>\(RSS,\ \vy^T\mX\vb\)</td><td>\(1\times 1\)</td><td>escalares</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="s2">2. Construcción de la función objetivo</h2>
+<p>El objetivo de OLS es encontrar un vector de coeficientes estimados \(\vbh\) que minimice la diferencia entre los valores observados y los valores predichos por el modelo.</p>
+<p>El valor predicho para cada observación es:</p>
+\[ \hat y_i = \hat\beta_0 + \hat\beta_1 x_{i1} + \cdots + \hat\beta_{k-1}x_{i,k-1} \]
+<p>Definimos el residuo como:</p>
+\[ e_i = y_i - \hat y_i \]
+<p>Por lo tanto, la suma de cuadrados de los residuos (RSS, <i>Residual Sum of Squares</i>) es:</p>
+\[ RSS = \sum_{i=1}^n e_i^2 \]
+<p>Reemplazando el residuo:</p>
+\[ RSS = \sum_{i=1}^n (y_i - \hat y_i)^2 \]
+<p>Y utilizando la expresión del modelo:</p>
+\[ RSS(\vbh) = \sum_{i=1}^n \left( y_i - \hat\beta_0 - \sum_{j=1}^{k-1}\hat\beta_j x_{ij} \right)^2 \]
+<p>Esta es nuestra función objetivo. Buscamos:</p>
+\[ \boxed{\vbh = \underset{\vb}{\operatorname{argmin}}\ RSS(\vb)} \]
+<p>Es decir, encontrar los coeficientes que minimizan la suma de los cuadrados de los residuos.</p>
+
+<!-- ============================================================ -->
+<h2 id="s3">3. Expresión matricial de la función objetivo</h2>
+<p>Recordemos que:</p>
+\[ \vy = \mX\vb + \veps \]
+<p>Los valores predichos por nuestro modelo son:</p>
+\[ \hat\vy = \mX\vbh \]
+<p>Por lo tanto, el vector de residuos es:</p>
+\[ \ve = \vy - \mX\vbh \]
+<p>La suma de cuadrados de los residuos puede expresarse mediante el producto interno del vector de residuos consigo mismo <a class="ref" href="#P2">P2</a> (desarrollado en el <a href="#anexo">Anexo</a>):</p>
+\[ RSS = \ve^T\ve \]
+<p>Reemplazando:</p>
+\[ RSS(\vb) = (\vy - \mX\vb)^T(\vy - \mX\vb) \]
+<p>Esta expresión es equivalente a la suma de cuadrados que planteamos anteriormente, pero su notación matricial nos permitirá derivarla de manera más sencilla.</p>
+
+<!-- ============================================================ -->
+<h2 id="s4">4. Desarrollo algebraico de la función objetivo</h2>
+<p>Para poder derivar la función objetivo, primero desarrollamos el producto matricial.</p>
+<p>Utilizamos la propiedad de la transpuesta de un producto <a class="ref" href="#P4">P4</a> (y la de una resta <a class="ref" href="#P3">P3</a>):</p>
+\[ (\mA\mB)^T = \mB^T\mA^T \]
+<p>Entonces:</p>
+\[ RSS(\vb) = (\vy^T - \vb^T\mX^T)(\vy - \mX\vb) \]
+<p>Distribuyendo <a class="ref" href="#P6">P6</a>:</p>
+\[
+\begin{aligned}
+RSS(\vb) = \vy^T\vy &- \vy^T\mX\vb \\
+&- \vb^T\mX^T\vy + \vb^T\mX^T\mX\vb
+\end{aligned}
+\]
+<p>Observemos que \(\vy^T\mX\vb\) es un escalar (\(1\times n\cdot n\times k\cdot k\times 1 = 1\times 1\)), por lo que es igual a su transpuesta <a class="ref" href="#P5">P5</a>:</p>
+\[ \vy^T\mX\vb = (\vy^T\mX\vb)^T = \vb^T\mX^T\vy \]
+<p>Por lo tanto, podemos agrupar los términos centrales:</p>
+\[ \boxed{RSS(\vb) = \vy^T\vy - 2\vb^T\mX^T\vy + \vb^T\mX^T\mX\vb} \]
+
+<!-- ============================================================ -->
+<h2 id="s5">5. Derivación de la función objetivo</h2>
+<p>Ahora necesitamos encontrar el mínimo de la función RSS respecto del vector de parámetros \(\vb\).</p>
+<p>Para ello, calculamos su gradiente, es decir, el vector de derivadas parciales respecto de cada parámetro. Recordemos tres reglas de derivación matricial:</p>
+<p><b>Regla 1.</b> Si \(\va\) es un vector constante <a class="ref" href="#P10">P10</a>:</p>
+\[ \frac{\partial}{\partial\vb}(\va^T\vb) = \va \]
+<p><b>Regla 2.</b> Si \(\mA\) es una matriz constante <a class="ref" href="#P11">P11</a>:</p>
+\[ \frac{\partial}{\partial\vb}(\vb^T\mA\vb) = (\mA + \mA^T)\vb \]
+<p><b>Regla 3.</b> La derivada de una constante respecto de \(\vb\) es cero.</p>
+<p>Aplicamos estas reglas a nuestra función:</p>
+\[ RSS(\vb) = \underbrace{\vy^T\vy}_{(1)} - \underbrace{2\vb^T\mX^T\vy}_{(2)} + \underbrace{\vb^T\mX^T\mX\vb}_{(3)} \]
+<p>Derivamos cada término por separado.</p>
+
+<h4>Primer término</h4>
+\[ \frac{\partial}{\partial\vb}(\vy^T\vy) = \mathbf 0 \]
+<p>Esto ocurre porque \(\vy\) es un vector de observaciones conocidas y no depende de los parámetros.</p>
+
+<h4>Segundo término</h4>
+\[ \frac{\partial}{\partial\vb}(-2\vb^T\mX^T\vy) = -2\mX^T\vy \]
+<p class="small">Detalle: \(\vb^T\mX^T\vy = \vb^T\va\) con \(\va=\mX^T\vy\) constante (\(k\times1\)); como es un escalar, \(\vb^T\va=\va^T\vb\) y se aplica la Regla 1.</p>
+
+<h4>Tercer término</h4>
+\[ \frac{\partial}{\partial\vb}(\vb^T\mX^T\mX\vb) \]
+<p>Aplicamos la regla de derivación de formas cuadráticas (Regla 2 con \(\mA=\mX^T\mX\)):</p>
+\[ = \left(\mX^T\mX + (\mX^T\mX)^T\right)\vb \]
+<p>Como \((\mX^T\mX)^T = \mX^T\mX\), la matriz \(\mX^T\mX\) es simétrica <a class="ref" href="#P7">P7</a>. Por lo tanto:</p>
+\[ = 2\mX^T\mX\vb \]
+<p>Juntando los tres resultados obtenemos el gradiente:</p>
+\[ \boxed{\nabla_{\vb} RSS = -2\mX^T\vy + 2\mX^T\mX\vb} \]
+
+<!-- ============================================================ -->
+<h2 id="s6">6. Encontrar el punto crítico: ecuaciones normales</h2>
+<p>Para encontrar un mínimo, igualamos el gradiente a cero:</p>
+\[ -2\mX^T\vy + 2\mX^T\mX\vbh = \mathbf 0 \]
+<p>Dividimos ambos lados por 2:</p>
+\[ -\mX^T\vy + \mX^T\mX\vbh = \mathbf 0 \]
+<p>Reordenamos. Esta expresión se conoce como <b>ecuaciones normales (Normal Equations)</b>:</p>
+\[ \boxed{\mX^T\mX\vbh = \mX^T\vy} \]
+<p>Hasta este punto encontramos la condición que deben cumplir los coeficientes para que el gradiente sea cero. Son \(k\) ecuaciones lineales con \(k\) incógnitas.</p>
+
+<!-- ============================================================ -->
+<h2 id="s7">7. Despeje del estimador OLS</h2>
+<p>Para despejar el vector de coeficientes, necesitamos multiplicar (por izquierda) ambos lados de las ecuaciones normales por la inversa de \(\mX^T\mX\) <a class="ref" href="#P9">P9</a>.</p>
+<p>Suponiendo que esta matriz es invertible (lo es si y sólo si \(\operatorname{rank}(\mX)=k\), <a class="ref" href="#P8">P8</a>):</p>
+\[ (\mX^T\mX)^{-1}\mX^T\mX\vbh = (\mX^T\mX)^{-1}\mX^T\vy \]
+<p>Como el producto de una matriz inversa por la matriz original es la identidad:</p>
+\[ \mI\vbh = (\mX^T\mX)^{-1}\mX^T\vy \]
+<p>Finalmente:</p>
+<div class="card result">
+  <span class="tag">Resultado final</span>
+  \[ \boxed{\vbh_{OLS} = (\mX^T\mX)^{-1}\mX^T\vy} \]
+  <p>Esta es la expresión matricial del estimador de Mínimos Cuadrados Ordinarios.</p>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="s8">8. ¿Cómo sabemos que encontramos un mínimo?</h2>
+<p>Hasta ahora encontramos un punto crítico, pero todavía debemos demostrar que corresponde a un mínimo y no a un máximo o punto de inflexión.</p>
+<p>Para ello, calculamos la matriz Hessiana, que contiene las segundas derivadas parciales de la función objetivo. Partimos del gradiente:</p>
+\[ \nabla RSS = -2\mX^T\vy + 2\mX^T\mX\vb \]
+<p>Derivamos nuevamente respecto de \(\vb\) <a class="ref" href="#P12">P12</a>:</p>
+\[ \boxed{H = 2\mX^T\mX} \]
+<p>Para que el punto crítico sea un mínimo, la Hessiana debe ser semidefinida positiva. Veamos por qué se cumple <a class="ref" href="#P8">P8</a>. Para cualquier vector \(\vv\):</p>
+\[
+\begin{aligned}
+\vv^T H\vv &= 2\vv^T\mX^T\mX\vv \\
+&= 2(\mX\vv)^T(\mX\vv) \\
+&= 2\|\mX\vv\|^2 \\
+&\ge 0
+\end{aligned}
+\]
+<p>Por lo tanto, la Hessiana es semidefinida positiva y la función RSS es convexa. Esto significa que cualquier punto crítico es un mínimo global <a class="ref" href="#P13">P13</a>.</p>
+<p>Además, si \(\mX\) tiene rango columna completo, la Hessiana es definida positiva y el mínimo es único. Esta última condición equivale a que:</p>
+\[ \operatorname{rank}(\mX) = k \]
+<p>Es decir, las columnas de la matriz de diseño deben ser linealmente independientes. En términos estadísticos, esto implica que no existe <b>multicolinealidad perfecta</b> entre las variables explicativas. (Requiere en particular \(n\ge k\): al menos tantas observaciones como parámetros.)</p>
+
+<!-- ============================================================ -->
+<h2 id="s9">9. Interpretación geométrica del estimador OLS</h2>
+<p>Existe una interpretación geométrica muy interesante de la solución obtenida. Recordemos que:</p>
+\[ \hat\vy = \mX\vbh \]
+<p>Esto significa que los valores predichos son combinaciones lineales de las columnas de \(\mX\) <a class="ref" href="#P1">P1</a>. Por lo tanto, \(\hat\vy\) pertenece al espacio columna de \(\mX\).</p>
+<p>El estimador OLS encuentra el vector de predicciones que se encuentra dentro de ese espacio y que minimiza la distancia euclidiana respecto del vector de observaciones \(\vy\).</p>
+
+<figure>
+<svg viewBox="0 0 520 300" role="img" aria-label="Proyección ortogonal de y sobre el espacio columna de X">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="currentColor"/>
+    </marker>
+  </defs>
+  <g style="color: var(--fg)">
+    <polygon points="40,230 330,275 495,170 205,128" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.2"/>
+    <text x="58" y="250" font-size="15" fill="var(--accent)" font-style="italic">espacio columna de X</text>
+    <circle cx="120" cy="212" r="3" fill="currentColor"/>
+    <text x="96" y="208" font-size="14" fill="currentColor">O</text>
+    <!-- y -->
+    <line x1="120" y1="212" x2="358" y2="62" stroke="currentColor" stroke-width="2" marker-end="url(#arr)"/>
+    <text x="215" y="118" font-size="16" fill="currentColor" font-weight="600">y</text>
+    <!-- y hat -->
+    <line x1="120" y1="212" x2="357" y2="200" stroke="var(--accent)" stroke-width="2.4" marker-end="url(#arr)"/>
+    <text x="205" y="228" font-size="15" fill="var(--accent)" font-weight="600">ŷ = X β̂</text>
+    <!-- residual -->
+    <line x1="360" y1="200" x2="360" y2="64" stroke="var(--warn)" stroke-width="2.2" stroke-dasharray="6 4" marker-end="url(#arr)"/>
+    <text x="370" y="130" font-size="15" fill="var(--warn)" font-weight="600">e = y − ŷ</text>
+    <!-- right angle -->
+    <polyline points="360,186 373,185 373,199" fill="none" stroke="currentColor" stroke-width="1.2"/>
+    <!-- other point in plane -->
+    <line x1="120" y1="212" x2="290" y2="165" stroke="var(--muted)" stroke-width="1.3" marker-end="url(#arr)"/>
+    <text x="252" y="160" font-size="13" fill="var(--muted)">Xb (otro b)</text>
+    <line x1="292" y1="165" x2="358" y2="64" stroke="var(--muted)" stroke-width="1" stroke-dasharray="2 3"/>
+  </g>
+</svg>
+<figcaption>De todos los vectores \(\mX\vb\) del plano, el más cercano a \(\vy\) es el pie de la perpendicular: \(\hat\vy\). Cualquier otro \(\mX\vb\) queda más lejos (la línea punteada gris es más larga que \(\ve\)).</figcaption>
+</figure>
+
+<ul>
+  <li>\(\vy\): vector de valores observados.</li>
+  <li>\(\hat\vy\): proyección de \(\vy\) sobre el espacio columna de \(\mX\).</li>
+  <li>\(\ve = \vy - \hat\vy\): vector de residuos, perpendicular al espacio columna de \(\mX\).</li>
+</ul>
+<p>Esta perpendicularidad (ortogonal a <i>cada</i> columna de \(\mX\), es decir, \(\mathbf x_j^T\ve = 0\) para todo \(j\)) se expresa matemáticamente como:</p>
+\[ \mX^T\ve = \mathbf 0 \]
+<p>Reemplazando los residuos:</p>
+\[ \mX^T(\vy - \mX\vbh) = \mathbf 0 \]
+<p>Distribuyendo:</p>
+\[ \mX^T\vy - \mX^T\mX\vbh = \mathbf 0 \]
+<p>Obtenemos nuevamente las ecuaciones normales. Por lo tanto, las ecuaciones normales también pueden interpretarse como una condición de ortogonalidad: <b>los residuos OLS son ortogonales a todas las columnas de la matriz de diseño</b>.</p>
+
+<div class="card note">
+  <span class="tag">Complemento</span>
+  <p>Sustituyendo \(\vbh\): \(\hat\vy = \mX(\mX^T\mX)^{-1}\mX^T\vy = \mathbf P\vy\). La matriz \(\mathbf P = \mX(\mX^T\mX)^{-1}\mX^T\) (\(n\times n\), en ESL "hat matrix" \(\mathbf H\)) es la <b>matriz de proyección</b> sobre el espacio columna: es simétrica (\(\mathbf P^T=\mathbf P\)) e idempotente (\(\mathbf P\mathbf P=\mathbf P\): proyectar dos veces es lo mismo que una). Los residuos son \(\ve = (\mI-\mathbf P)\vy\).</p>
+  <p>Consecuencia práctica: como la columna de unos está en \(\mX\), \(\mathbf 1^T\ve = \sum_i e_i = 0\): <b>con intercepto, los residuos suman cero</b>.</p>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="s10">10. Propiedades adicionales del estimador</h2>
+<p>La deducción anterior nos permite obtener algunas propiedades importantes.</p>
+
+<h3>10.1. Insesgadez</h3>
+<p>Partimos del estimador:</p>
+\[ \vbh = (\mX^T\mX)^{-1}\mX^T\vy \]
+<p>Reemplazamos el modelo poblacional:</p>
+\[ \vy = \mX\vb + \veps \]
+<p>Entonces:</p>
+\[
+\begin{aligned}
+\vbh &= (\mX^T\mX)^{-1}\mX^T(\mX\vb + \veps) \\
+&= \underbrace{(\mX^T\mX)^{-1}\mX^T\mX}_{\mI}\,\vb + (\mX^T\mX)^{-1}\mX^T\veps
+\end{aligned}
+\]
+<p>Simplificando:</p>
+\[ \vbh = \vb + (\mX^T\mX)^{-1}\mX^T\veps \]
+<p>Si asumimos <b>exogeneidad</b>:</p>
+\[ E[\veps \mid \mX] = \mathbf 0 \]
+<p>Tomando esperanza condicional (condicionado a \(\mX\), la matriz \((\mX^T\mX)^{-1}\mX^T\) es constante y sale de la esperanza <a class="ref" href="#P14">P14</a>):</p>
+\[ E[\vbh \mid \mX] = \vb + (\mX^T\mX)^{-1}\mX^T E[\veps\mid\mX] \]
+<p>Por lo tanto:</p>
+\[ \boxed{E[\vbh \mid \mX] = \vb} \]
+<p>El estimador OLS es insesgado bajo el supuesto de exogeneidad.</p>
+
+<h3>10.2. Varianza</h3>
+<p>Si adicionalmente asumimos <b>homocedasticidad</b> y <b>ausencia de correlación entre errores</b>:</p>
+\[ \operatorname{Var}(\veps\mid\mX) = \sigma^2\mI \]
+<p>Entonces, como \(\vb\) es constante y no aporta varianza, y usando \(\operatorname{Var}(\mA\veps)=\mA\operatorname{Var}(\veps)\mA^T\) con \(\mA=(\mX^T\mX)^{-1}\mX^T\) <a class="ref" href="#P15">P15</a>:</p>
+\[
+\begin{aligned}
+\operatorname{Var}(\vbh\mid\mX) &= \operatorname{Var}\!\left((\mX^T\mX)^{-1}\mX^T\veps \mid \mX\right) \\
+&= (\mX^T\mX)^{-1}\mX^T(\sigma^2\mI)\mX(\mX^T\mX)^{-1}
+\end{aligned}
+\]
+<p class="small">De dónde sale el último factor: \(\mA^T = \left((\mX^T\mX)^{-1}\mX^T\right)^T = \mX\left((\mX^T\mX)^{-1}\right)^T = \mX(\mX^T\mX)^{-1}\), usando <a class="ref" href="#P4">P4</a>, <a class="ref" href="#P9">P9</a> y <a class="ref" href="#P7">P7</a>.</p>
+<p>Simplificando (el escalar \(\sigma^2\) sale adelante y \(\mX^T\mX(\mX^T\mX)^{-1}=\mI\)):</p>
+\[ \sigma^2(\mX^T\mX)^{-1}\underbrace{\mX^T\mX(\mX^T\mX)^{-1}}_{\mI} \;\Longrightarrow\; \boxed{\operatorname{Var}(\vbh\mid\mX) = \sigma^2(\mX^T\mX)^{-1}} \]
+
+<h3>10.3. Teorema de Gauss-Markov</h3>
+<p>Si se cumplen los supuestos clásicos del modelo lineal:</p>
+<ol>
+  <li>El modelo es lineal en los parámetros.</li>
+  <li>La matriz de diseño tiene rango completo.</li>
+  <li>La esperanza condicional del error es cero.</li>
+  <li>Los errores tienen varianza constante.</li>
+  <li>Los errores no están correlacionados entre observaciones.</li>
+</ol>
+<p>Entonces OLS es el estimador lineal insesgado de mínima varianza (<b>BLUE</b>: <i>Best Linear Unbiased Estimator</i>).</p>
+<p>No es necesario asumir normalidad de los errores para que se cumpla Gauss-Markov.</p>
+
+<!-- ============================================================ -->
+<h2 id="s11">11. Resumen de la deducción</h2>
+<div class="card">
+  <h4 style="margin-top:0">De la minimización al estimador OLS</h4>
+  <ol class="steps">
+    <li><b>Modelo lineal</b><br>\(\vy = \mX\vb + \veps\)</li>
+    <li><b>Definición de residuos</b><br>\(\ve = \vy - \mX\vb\)</li>
+    <li><b>Función objetivo</b><br>\(RSS = \ve^T\ve\)</li>
+    <li><b>Desarrollo algebraico</b><br>\(RSS = \vy^T\vy - 2\vb^T\mX^T\vy + \vb^T\mX^T\mX\vb\)</li>
+    <li><b>Gradiente</b><br>\(\nabla RSS = -2\mX^T\vy + 2\mX^T\mX\vb\)</li>
+    <li><b>Igualar a cero</b><br>\(\mX^T\mX\vbh = \mX^T\vy\)</li>
+    <li><b>Despejar los parámetros</b>
+      \[ \boxed{\vbh = (\mX^T\mX)^{-1}\mX^T\vy} \]</li>
+  </ol>
+</div>
+<p><b>Una distinción conceptual importante:</b> la deducción del estimador OLS requiere principalmente minimizar la suma de cuadrados de los residuos y que \(\mX\) tenga rango completo para obtener una solución única. Los supuestos de exogeneidad, homocedasticidad y no autocorrelación no son necesarios para obtener la fórmula del estimador: se utilizan posteriormente para estudiar sus propiedades estadísticas.</p>
+<p>Esta distinción es fundamental en econometría: una cosa es cómo obtenemos el estimador y otra es bajo qué condiciones podemos garantizar que tenga buenas propiedades estadísticas.</p>
+
+<table>
+  <tr><th>Supuesto</th><th>Para qué se necesita</th></tr>
+  <tr><td>\(\operatorname{rank}(\mX)=k\)</td><td>Que exista \((\mX^T\mX)^{-1}\) → fórmula y solución única</td></tr>
+  <tr><td>\(E[\veps\mid\mX]=\mathbf 0\)</td><td>Insesgadez: \(E[\vbh\mid\mX]=\vb\)</td></tr>
+  <tr><td>\(\operatorname{Var}(\veps\mid\mX)=\sigma^2\mI\)</td><td>Fórmula \(\operatorname{Var}(\vbh\mid\mX)=\sigma^2(\mX^T\mX)^{-1}\) y Gauss-Markov (BLUE)</td></tr>
+  <tr><td>\(\veps\sim\mathcal N\)</td><td><i>No</i> se usa acá. Sólo para inferencia exacta (tests \(t\), \(F\)) en muestras chicas</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="anexo">Anexo: ¿por qué \(RSS = \ve^T\ve\)?</h2>
+<p>La expresión \(RSS=\ve^T\ve\) es una consecuencia de las propiedades del <b>producto matricial y la transposición</b>, y representa una forma compacta de expresar la suma de los cuadrados de los elementos de un vector. Vamos a verlo paso a paso.</p>
+
+<h4>1. Definimos el vector de residuos</h4>
+<p>Supongamos que tenemos \(n\) observaciones. El vector de residuos es:</p>
+\[ \ve = \begin{bmatrix} e_1\\ e_2\\ \vdots\\ e_n\end{bmatrix} \]
+<p>Cada elemento representa la diferencia entre el valor observado y el estimado:</p>
+\[ e_i = y_i - \hat y_i \]
+
+<h4>2. Transponemos el vector</h4>
+<p>Al aplicar la transposición, convertimos el vector columna en un vector fila:</p>
+\[ \ve^T = \begin{bmatrix} e_1 & e_2 & \cdots & e_n\end{bmatrix} \]
+
+<h4>3. Realizamos el producto matricial</h4>
+<p>Multiplicamos el vector fila (\(1\times n\)) por el vector columna (\(n\times 1\)); el resultado es \(1\times 1\):</p>
+\[ \ve^T\ve = \begin{bmatrix} e_1 & e_2 & \cdots & e_n\end{bmatrix}\begin{bmatrix} e_1\\ e_2\\ \vdots\\ e_n\end{bmatrix} \]
+<p>Por la definición del producto matricial (fila por columna, elemento a elemento y sumando):</p>
+\[ \ve^T\ve = e_1^2 + e_2^2 + \cdots + e_n^2 \]
+<p>Por lo tanto:</p>
+\[ \boxed{\ve^T\ve = \sum_{i=1}^n e_i^2 = RSS} \]
+
+<h4>4. ¿Qué propiedad matemática estamos utilizando?</h4>
+<p>Estamos utilizando la definición del <b>producto interno (o producto escalar) entre dos vectores</b> <a class="ref" href="#P2">P2</a>. Para dos vectores columna \(\va\) y \(\mathbf b\), el producto interno se define como:</p>
+\[ \langle \va, \mathbf b\rangle = \va^T\mathbf b \]
+<p>Cuando multiplicamos un vector por sí mismo:</p>
+\[ \langle \ve, \ve\rangle = \ve^T\ve = \|\ve\|_2^2 \]
+<p>Es decir, obtenemos la <b>norma euclidiana al cuadrado</b> del vector de residuos. Esto explica por qué OLS minimiza la distancia euclidiana al cuadrado entre los valores observados y los valores estimados.</p>
+<p><b>Una distinción importante:</b> no se trata de una propiedad exclusiva de las matrices, sino de una aplicación de las reglas del álgebra matricial para representar el producto escalar entre vectores. Es precisamente esta representación la que permite desarrollar la deducción matricial del estimador OLS.</p>
+
+<div class="card warn">
+  <span class="tag">Error típico</span>
+  <p>\(\ve^T\ve\) (\(1\times1\), un número) <b>no</b> es lo mismo que \(\ve\ve^T\) (\(n\times n\), una matriz con \(e_ie_j\) en la posición \((i,j)\)). El orden importa: el producto matricial no es conmutativo.</p>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="herramientas">Caja de herramientas: propiedades de matrices utilizadas</h2>
+<p>Cada propiedad está desplegable con su derivación. A la derecha se indica dónde se usa. Notación: \(A_{ij}\) es el elemento fila \(i\), columna \(j\) de \(\mA\); \((\mA\mB)_{ij} = \sum_l A_{il}B_{lj}\).</p>
+<div class="toolbar">
+  <button type="button" id="openAll">Desplegar todas</button>
+  <button type="button" id="closeAll">Plegar todas</button>
+</div>
+
+<h3>Álgebra básica</h3>
+
+<details id="P1">
+<summary><span class="pid">P1</span> Producto matricial, dimensiones y \(\mX\vb\) como combinación de columnas <span class="used">§1, §9</span></summary>
+<div class="body">
+<p><b>Enunciado.</b> \(\mA_{m\times p}\,\mB_{p\times q}\) existe sólo si coinciden las dimensiones "de adentro" (\(p\)), y el resultado es \(m\times q\). Además, si \(\mathbf x_1,\dots,\mathbf x_k\) son las columnas de \(\mX\):</p>
+\[ \mX\vb = \beta_0\mathbf x_1 + \beta_1\mathbf x_2 + \cdots + \beta_{k-1}\mathbf x_k \]
+<p><b>Derivación.</b> La componente \(i\) de \(\mX\vb\) es \((\mX\vb)_i = \sum_{j} X_{ij}\beta_j\) (fila \(i\) de \(\mX\) por \(\vb\)). Eso es exactamente la componente \(i\) de \(\sum_j \beta_j \mathbf x_j\), porque la componente \(i\) de la columna \(\mathbf x_j\) es \(X_{ij}\). Para la fila \(i\) recuperamos el modelo escalar: \((\mX\vb)_i = \beta_0\cdot 1 + \beta_1x_{i1}+\dots\), por eso la columna de unos da el intercepto.</p>
+<p><b>Uso.</b> (a) \(\vy=\mX\vb+\veps\) es la forma compacta de las \(n\) ecuaciones del §1. (b) Todo \(\mX\vb\) vive en el espacio columna de \(\mX\) (§9). (c) Chequeo rápido de cada término: \(\vb^T\mX^T\mX\vb\) es \((1\times k)(k\times n)(n\times k)(k\times 1)=1\times1\).</p>
+</div>
+</details>
+
+<details id="P2">
+<summary><span class="pid">P2</span> Producto interno y norma euclídea: \(\va^T\mathbf b=\sum a_ib_i\), \(\va^T\va=\|\va\|^2\) <span class="used">§3, §8, Anexo</span></summary>
+<div class="body">
+<p><b>Derivación.</b> \(\va^T\) es \(1\times n\) y \(\mathbf b\) es \(n\times1\), así que \(\va^T\mathbf b\) es \(1\times1\) y por definición del producto \((\va^T\mathbf b)_{11} = \sum_{l=1}^n a_l b_l\). Con \(\mathbf b=\va\): \(\va^T\va=\sum a_l^2 = \|\va\|_2^2 \ge 0\), y vale \(0\) sólo si \(\va=\mathbf 0\).</p>
+<p><b>Propiedades útiles:</b> simetría \(\va^T\mathbf b=\mathbf b^T\va\); \(\va\perp\mathbf b \iff \va^T\mathbf b=0\).</p>
+<p><b>Uso.</b> \(RSS=\ve^T\ve\) (§3) y \(\vv^T\mX^T\mX\vv=(\mX\vv)^T(\mX\vv)=\|\mX\vv\|^2\ge0\) (§8). La ortogonalidad \(\mX^T\ve=\mathbf 0\) son \(k\) productos internos nulos (§9).</p>
+</div>
+</details>
+
+<details id="P3">
+<summary><span class="pid">P3</span> Transpuesta de suma, escalar y doble transpuesta <span class="used">§4</span></summary>
+<div class="body">
+\[ (\mA \pm \mB)^T = \mA^T \pm \mB^T,\qquad (c\mA)^T = c\mA^T,\qquad (\mA^T)^T=\mA \]
+<p><b>Derivación.</b> Por definición \((\mA^T)_{ij} = A_{ji}\). Entonces \(((\mA+\mB)^T)_{ij} = (\mA+\mB)_{ji} = A_{ji}+B_{ji} = (\mA^T)_{ij}+(\mB^T)_{ij}\). Igual con \(c\mA\). Y \(((\mA^T)^T)_{ij} = (\mA^T)_{ji} = A_{ij}\).</p>
+<p><b>Uso.</b> \((\vy-\mX\vb)^T = \vy^T - (\mX\vb)^T\), y luego P4 sobre \((\mX\vb)^T\).</p>
+</div>
+</details>
+
+<details id="P4">
+<summary><span class="pid">P4</span> Transpuesta de un producto: \((\mA\mB)^T=\mB^T\mA^T\) <span class="used">§4, §10.2</span></summary>
+<div class="body">
+<p><b>Derivación</b> (con \(\mA\) de \(m\times p\), \(\mB\) de \(p\times q\)):</p>
+\[ \big((\mA\mB)^T\big)_{ij} = (\mA\mB)_{ji} = \sum_{l} A_{jl}B_{li} = \sum_l (\mB^T)_{il}(\mA^T)_{lj} = (\mB^T\mA^T)_{ij} \]
+<p>Se invierte el orden (de hecho, \(\mA^T\mB^T\) en general ni siquiera tiene dimensiones compatibles). Aplicándola dos veces: \((\mA\mB\mC)^T = \mC^T\mB^T\mA^T\).</p>
+<p><b>Uso.</b> \((\mX\vb)^T = \vb^T\mX^T\) (§4); \((\vy^T\mX\vb)^T = \vb^T\mX^T\vy\) (§4); \(\big((\mX^T\mX)^{-1}\mX^T\big)^T = \mX\big((\mX^T\mX)^{-1}\big)^T\) (§10.2).</p>
+</div>
+</details>
+
+<details id="P5">
+<summary><span class="pid">P5</span> Un escalar es igual a su transpuesta: \(\vy^T\mX\vb = \vb^T\mX^T\vy\) <span class="used">§4</span></summary>
+<div class="body">
+<p><b>Derivación.</b> Una matriz \(1\times1\) tiene un único elemento \(c\), y su transpuesta es ella misma: \([c]^T=[c]\). Como \(\vy^T\mX\vb\) es \(1\times1\) (P1), \(\vy^T\mX\vb = (\vy^T\mX\vb)^T \overset{P4}{=} \vb^T\mX^T(\vy^T)^T = \vb^T\mX^T\vy\).</p>
+<p><b>Uso.</b> Permite juntar los dos términos cruzados en \(-2\vb^T\mX^T\vy\). <b>Ojo:</b> sólo vale porque el resultado es un escalar; para matrices en general \(\mA\ne\mA^T\).</p>
+</div>
+</details>
+
+<details id="P6">
+<summary><span class="pid">P6</span> Distributividad (y <i>no</i> conmutatividad) del producto <span class="used">§4, §9, §10.1</span></summary>
+<div class="body">
+\[ \mA(\mB+\mC) = \mA\mB+\mA\mC,\qquad (\mA+\mB)\mC = \mA\mC+\mB\mC,\qquad \text{pero en general } \mA\mB\ne\mB\mA \]
+<p><b>Derivación.</b> \((\mA(\mB+\mC))_{ij} = \sum_l A_{il}(B_{lj}+C_{lj}) = \sum_l A_{il}B_{lj}+\sum_l A_{il}C_{lj}\). Análogo por derecha.</p>
+<p><b>Uso.</b> Al expandir \((\vy^T-\vb^T\mX^T)(\vy-\mX\vb)\) hay que <b>respetar el orden de cada factor</b> ("primero por primero" manteniendo el lado): \(\vy^T\vy - \vy^T\mX\vb - \vb^T\mX^T\vy + \vb^T\mX^T\mX\vb\). Por eso los términos cruzados no se suman directamente: se necesita P5.</p>
+</div>
+</details>
+
+<h3>La matriz \(\mX^T\mX\)</h3>
+
+<details id="P7">
+<summary><span class="pid">P7</span> \(\mX^T\mX\) es simétrica <span class="used">§5, §10.2</span></summary>
+<div class="body">
+<p><b>Derivación.</b> \((\mX^T\mX)^T \overset{P4}{=} \mX^T(\mX^T)^T \overset{P3}{=} \mX^T\mX\). Elemento a elemento: \((\mX^T\mX)_{ij} = \sum_l X_{li}X_{lj} = \mathbf x_i^T\mathbf x_j\) (producto interno de las columnas \(i\) y \(j\)), que es simétrico en \(i,j\).</p>
+<p><b>Uso.</b> En la Regla 2: \((\mA+\mA^T)\vb = 2\mA\vb\) cuando \(\mA\) es simétrica, de donde \(\partial(\vb^T\mX^T\mX\vb)/\partial\vb = 2\mX^T\mX\vb\).</p>
+</div>
+</details>
+
+<details id="P8">
+<summary><span class="pid">P8</span> \(\mX^T\mX\) es semidefinida positiva; definida positiva \(\iff \operatorname{rank}(\mX)=k\) <span class="used">§7, §8</span></summary>
+<div class="body">
+<p><b>Definiciones.</b> Una matriz simétrica \(\mA\) es <i>semidefinida positiva</i> (SDP) si \(\vv^T\mA\vv\ge0\) para todo \(\vv\), y <i>definida positiva</i> (DP) si además \(\vv^T\mA\vv>0\) para todo \(\vv\ne\mathbf 0\).</p>
+<p><b>Derivación (SDP).</b> Para cualquier \(\vv\in\mathbb R^k\): \(\vv^T\mX^T\mX\vv \overset{P4}{=} (\mX\vv)^T(\mX\vv) \overset{P2}{=} \|\mX\vv\|^2 \ge 0\).</p>
+<p><b>Derivación (DP ⇔ rango completo).</b> \(\vv^T\mX^T\mX\vv=0 \iff \|\mX\vv\|=0 \iff \mX\vv=\mathbf 0\). Por P1, \(\mX\vv=\sum_j v_j\mathbf x_j\): una combinación lineal de las columnas. Si las columnas son linealmente independientes (\(\operatorname{rank}(\mX)=k\)), la única combinación que da cero es \(\vv=\mathbf 0\), así que \(\vv^T\mX^T\mX\vv>0\) para todo \(\vv\neq\mathbf 0\). Recíprocamente, si hay dependencia lineal existe \(\vv\ne\mathbf 0\) con \(\mX\vv=\mathbf 0\) y la forma se anula.</p>
+<p><b>Consecuencia: invertibilidad.</b> Si \(\mX^T\mX\vv=\mathbf 0\), multiplicando por \(\vv^T\): \(\|\mX\vv\|^2=0\Rightarrow \mX\vv=\mathbf 0\Rightarrow\vv=\mathbf 0\) (rango completo). Una matriz cuadrada cuyo único vector anulado es el \(\mathbf 0\) es invertible. Entonces:</p>
+\[ \operatorname{rank}(\mX)=k \iff \mX^T\mX \text{ es DP} \iff \mX^T\mX \text{ es invertible} \]
+<p>Como \(\operatorname{rank}(\mX)\le\min(n,k)\), hace falta \(n\ge k\). Ejemplos de falla: una variable duplicada, una variable que es suma de otras, o las <i>dummies</i> de todas las categorías junto con el intercepto.</p>
+</div>
+</details>
+
+<details id="P9">
+<summary><span class="pid">P9</span> Inversa: \(\mA^{-1}\mA=\mI\), \(\mI\mathbf v=\mathbf v\), \((\mA^{-1})^T=(\mA^T)^{-1}\) <span class="used">§7, §10.2</span></summary>
+<div class="body">
+<p><b>Definición.</b> Para \(\mA\) cuadrada, \(\mA^{-1}\) es la matriz con \(\mA^{-1}\mA=\mA\mA^{-1}=\mI\). La identidad cumple \(\mI\vv=\vv\) porque \((\mI\vv)_i=\sum_l \delta_{il}v_l=v_i\).</p>
+<p><b>Despeje.</b> De \(\mA\vbh=\mathbf c\), multiplicando <b>por izquierda</b> ambos lados: \(\mA^{-1}\mA\vbh = \mA^{-1}\mathbf c \Rightarrow \vbh = \mA^{-1}\mathbf c\). (Multiplicar por la derecha no tiene sentido dimensional acá.) Con \(\mA=\mX^T\mX\) y \(\mathbf c=\mX^T\vy\) se obtiene OLS.</p>
+<p><b>Inversa de la transpuesta.</b> Transponiendo \(\mA\mA^{-1}=\mI\): \((\mA^{-1})^T\mA^T \overset{P4}{=} \mI^T = \mI\), así que \((\mA^{-1})^T\) es la inversa de \(\mA^T\). Si \(\mA\) es simétrica (\(\mA^T=\mA\)), su inversa también lo es: \(((\mX^T\mX)^{-1})^T=(\mX^T\mX)^{-1}\).</p>
+<p><b>Ojo:</b> \((\mX^T\mX)^{-1}\ne\mX^{-1}(\mX^T)^{-1}\): \(\mX\) es \(n\times k\), no es cuadrada y no tiene inversa. Por eso no se "simplifica" \(\vbh=\mX^{-1}\vy\).</p>
+</div>
+</details>
+
+<h3>Cálculo matricial</h3>
+
+<details id="P10">
+<summary><span class="pid">P10</span> Regla 1: \(\dfrac{\partial}{\partial\vb}(\va^T\vb)=\va\) <span class="used">§5</span></summary>
+<div class="body">
+<p><b>Convención.</b> El gradiente de una función escalar \(f(\vb)\) es el vector columna \(\nabla f = \left(\frac{\partial f}{\partial\beta_1},\dots,\frac{\partial f}{\partial\beta_k}\right)^T\), del mismo tamaño que \(\vb\).</p>
+<p><b>Derivación.</b> \(\va^T\vb = \sum_{j} a_j\beta_j\). Derivando respecto de una componente \(\beta_m\), sólo sobrevive el término \(j=m\): \(\frac{\partial}{\partial\beta_m}\sum_j a_j\beta_j = a_m\). Apilando las \(k\) componentes: \(\nabla(\va^T\vb)=\va\). Como \(\va^T\vb=\vb^T\va\) (P2), también \(\nabla(\vb^T\va)=\va\).</p>
+<p><b>Uso.</b> Con \(\va=\mX^T\vy\): \(\nabla(-2\vb^T\mX^T\vy) = -2\mX^T\vy\). Es el análogo de \(\frac{d}{d\beta}(a\beta)=a\).</p>
+</div>
+</details>
+
+<details id="P11">
+<summary><span class="pid">P11</span> Regla 2: \(\dfrac{\partial}{\partial\vb}(\vb^T\mA\vb)=(\mA+\mA^T)\vb\) <span class="used">§5</span></summary>
+<div class="body">
+<p><b>Derivación.</b> Escribimos la forma cuadrática como doble suma: \(f(\vb)=\vb^T\mA\vb=\sum_i\sum_j \beta_i A_{ij}\beta_j\). Derivando respecto de \(\beta_m\) (regla del producto: \(\beta_m\) puede aparecer como \(\beta_i\) o como \(\beta_j\)):</p>
+\[ \frac{\partial f}{\partial\beta_m} = \sum_j A_{mj}\beta_j + \sum_i \beta_i A_{im} = (\mA\vb)_m + (\mA^T\vb)_m \]
+<p>Apilando: \(\nabla f = \mA\vb + \mA^T\vb = (\mA+\mA^T)\vb\). Si \(\mA\) es simétrica, \(\nabla f = 2\mA\vb\): el análogo de \(\frac{d}{d\beta}(a\beta^2)=2a\beta\).</p>
+<p><b>Mini-chequeo con \(k=2\)</b>, \(\mA=\begin{bmatrix}a&b\\b&d\end{bmatrix}\): \(f=a\beta_1^2+2b\beta_1\beta_2+d\beta_2^2\), \(\nabla f=\begin{bmatrix}2a\beta_1+2b\beta_2\\2b\beta_1+2d\beta_2\end{bmatrix}=2\mA\vb\). ✓</p>
+</div>
+</details>
+
+<details id="P12">
+<summary><span class="pid">P12</span> Hessiana: la derivada de \(\mA\vb\) respecto de \(\vb\) es \(\mA\) <span class="used">§8</span></summary>
+<div class="body">
+<p><b>Definición.</b> La Hessiana es la matriz de segundas derivadas: \(H_{mj}=\frac{\partial^2 f}{\partial\beta_m\partial\beta_j} = \frac{\partial}{\partial\beta_j}(\nabla f)_m\).</p>
+<p><b>Derivación.</b> \((\nabla RSS)_m = -2(\mX^T\vy)_m + 2\sum_j (\mX^T\mX)_{mj}\beta_j\). El primer sumando no depende de \(\vb\); al derivar el segundo respecto de \(\beta_j\) queda \(2(\mX^T\mX)_{mj}\). Así \(H=2\mX^T\mX\), que es constante (no depende de \(\vb\)): típico de una función cuadrática.</p>
+</div>
+</details>
+
+<details id="P13">
+<summary><span class="pid">P13</span> Por qué el punto crítico es mínimo global (convexidad, prueba directa) <span class="used">§8</span></summary>
+<div class="body">
+<p>Como RSS es cuadrática, se puede ver sin teoremas de convexidad. Sea \(\vbh\) cualquier solución de las ecuaciones normales (\(\mX^T\ve=\mathbf 0\)) y \(\vb=\vbh+\vv\) cualquier otro punto:</p>
+\[
+\begin{aligned}
+RSS(\vbh+\vv) &= (\underbrace{\vy-\mX\vbh}_{\ve}-\mX\vv)^T(\ve-\mX\vv) \\
+&= \ve^T\ve - 2\vv^T\underbrace{\mX^T\ve}_{\mathbf 0} + \vv^T\mX^T\mX\vv \\
+&= RSS(\vbh) + \|\mX\vv\|^2 \;\ge\; RSS(\vbh)
+\end{aligned}
+\]
+<p>Entonces \(\vbh\) es <b>mínimo global</b>. Y la igualdad sólo ocurre si \(\mX\vv=\mathbf 0\); con \(\operatorname{rank}(\mX)=k\) eso implica \(\vv=\mathbf 0\) (P8), o sea el mínimo es <b>único</b>. Sin rango completo hay infinitos \(\vbh\) con el mismo \(\hat\vy\) (todos los que difieren en un \(\vv\) con \(\mX\vv=\mathbf 0\)).</p>
+<p class="small">Es la versión "geométrica" del §9: Pitágoras con catetos \(\ve\) y \(\mX\vv\), que son ortogonales.</p>
+</div>
+</details>
+
+<h3>Probabilidad con vectores</h3>
+
+<details id="P14">
+<summary><span class="pid">P14</span> Esperanza de una transformación lineal: \(E[\mA\veps\mid\mX]=\mA\,E[\veps\mid\mX]\) <span class="used">§10.1</span></summary>
+<div class="body">
+<p><b>Supuesto.</b> \(\mA\) depende sólo de \(\mX\) (como \(\mA=(\mX^T\mX)^{-1}\mX^T\)), así que al condicionar en \(\mX\) es constante.</p>
+<p><b>Derivación.</b> Componente a componente, por linealidad de la esperanza: \(E[(\mA\veps)_i\mid\mX] = E\!\left[\sum_j A_{ij}\epsilon_j \mid \mX\right] = \sum_j A_{ij}E[\epsilon_j\mid\mX] = (\mA\,E[\veps\mid\mX])_i\). También \(E[\vb\mid\mX]=\vb\) porque \(\vb\) es un vector fijo (no aleatorio).</p>
+</div>
+</details>
+
+<details id="P15">
+<summary><span class="pid">P15</span> Varianza de una transformación lineal: \(\operatorname{Var}(\mA\veps)=\mA\operatorname{Var}(\veps)\mA^T\) <span class="used">§10.2</span></summary>
+<div class="body">
+<p><b>Definición.</b> Para un vector aleatorio \(\mathbf z\) con media \(\boldsymbol\mu\), \(\operatorname{Var}(\mathbf z) = E[(\mathbf z-\boldsymbol\mu)(\mathbf z-\boldsymbol\mu)^T]\): matriz con varianzas en la diagonal y covarianzas fuera.</p>
+<p><b>Derivación</b> (condicionando en \(\mX\), con \(\mA\) constante y \(\boldsymbol\mu=E[\veps]\)):</p>
+\[
+\begin{aligned}
+\operatorname{Var}(\mA\veps) &= E\big[(\mA\veps-\mA\boldsymbol\mu)(\mA\veps-\mA\boldsymbol\mu)^T\big] \\
+&= E\big[\mA(\veps-\boldsymbol\mu)(\veps-\boldsymbol\mu)^T\mA^T\big] \quad (P4) \\
+&= \mA\,E\big[(\veps-\boldsymbol\mu)(\veps-\boldsymbol\mu)^T\big]\mA^T \quad (P14) \\
+&= \mA\operatorname{Var}(\veps)\mA^T
+\end{aligned}
+\]
+<p>Sumar una constante no cambia la varianza: \(\operatorname{Var}(\vb+\mA\veps)=\operatorname{Var}(\mA\veps)\).</p>
+<p><b>Qué significa \(\sigma^2\mI\).</b> Diagonal constante \(\sigma^2\) = homocedasticidad; ceros fuera de la diagonal = errores no correlacionados.</p>
+</div>
+</details>
+
+<!-- ============================================================ -->
+<h2 id="practica">Para la práctica</h2>
+<p class="small">Esta sección no está en el chat original: es un complemento para replicar los resultados con código.</p>
+
+<h3>Receta</h3>
+<ol>
+  <li>Armar \(\mX\) agregando una columna de unos (si el modelo lleva intercepto).</li>
+  <li>Verificar \(\operatorname{rank}(\mX)=k\) (si no, hay multicolinealidad perfecta).</li>
+  <li>Resolver las ecuaciones normales \(\mX^T\mX\vbh=\mX^T\vy\) con <code>np.linalg.solve</code> o, mejor, <code>np.linalg.lstsq</code>. <b>No</b> calcular la inversa explícita salvo para comparar.</li>
+  <li>Calcular \(\hat\vy=\mX\vbh\), \(\ve=\vy-\hat\vy\), \(RSS=\ve^T\ve\).</li>
+  <li>Chequeos: \(\mX^T\ve\approx\mathbf 0\), \(\sum e_i\approx 0\) (con intercepto), coincide con <code>statsmodels</code>/<code>sklearn</code>.</li>
+  <li>Para errores estándar: estimar \(\hat\sigma^2 = RSS/(n-k)\) (insesgado) y usar \(\widehat{\operatorname{Var}}(\vbh)=\hat\sigma^2(\mX^T\mX)^{-1}\).</li>
+</ol>
+
+<pre><code>import numpy as np
+
+rng = np.random.default_rng(0)
+n, k = 200, 3                         # k = columnas de X (incluye el intercepto)
+x = rng.normal(size=(n, k - 1))       # k-1 variables explicativas
+X = np.column_stack([np.ones(n), x])  # columna de unos -> intercepto
+beta_true = np.array([2.0, -1.0, 0.5])
+y = X @ beta_true + rng.normal(scale=1.0, size=n)
+
+assert np.linalg.matrix_rank(X) == k  # rank(X) = k  -> X^T X invertible
+
+# 1) Ecuaciones normales: resolver X^T X b = X^T y
+beta_hat = np.linalg.solve(X.T @ X, X.T @ y)
+
+# 2) Fórmula literal (solo para comparar; numéricamente peor)
+beta_inv = np.linalg.inv(X.T @ X) @ X.T @ y
+
+# 3) Lo recomendado: mínimos cuadrados directo sobre X (QR/SVD por dentro)
+beta_lstsq, *_ = np.linalg.lstsq(X, y, rcond=None)
+
+print(beta_hat)                                   # cerca de beta_true
+print(np.allclose(beta_hat, beta_inv), np.allclose(beta_hat, beta_lstsq))
+
+# Residuos y chequeos de la geometría
+y_hat = X @ beta_hat
+e = y - y_hat
+RSS = e @ e                                       # e^T e
+print("X^T e  ≈ 0:", X.T @ e)                     # ortogonalidad (ecs. normales)
+print("sum(e) ≈ 0:", e.sum())                     # por la columna de unos
+print("autovalores de X^T X:", np.linalg.eigvalsh(X.T @ X))  # todos > 0 -> DP
+
+# Varianza del estimador
+sigma2_hat = RSS / (n - k)
+cov_beta = sigma2_hat * np.linalg.inv(X.T @ X)    # sigma^2 (X^T X)^{-1}
+se = np.sqrt(np.diag(cov_beta))                   # errores estándar
+
+# Comparación con statsmodels
+import statsmodels.api as sm
+res = sm.OLS(y, X).fit()
+print(np.allclose(res.params, beta_hat), np.allclose(res.bse, se))</code></pre>
+
+<div class="card warn">
+  <span class="tag">Trampas frecuentes</span>
+  <ul>
+    <li>Olvidarse la columna de unos: el modelo queda forzado a pasar por el origen. (En <code>sklearn.LinearRegression</code> el intercepto se agrega solo con <code>fit_intercept=True</code>; en <code>statsmodels</code> hay que usar <code>sm.add_constant(x)</code>.)</li>
+    <li><code>np.linalg.inv(X.T @ X)</code> con columnas casi colineales: \(\mX^T\mX\) queda mal condicionada (mirar <code>np.linalg.cond</code>) y los resultados son inestables. <code>lstsq</code> lo maneja mejor.</li>
+    <li>Usar <code>*</code> en vez de <code>@</code>: en NumPy <code>*</code> es producto elemento a elemento, <code>@</code> es producto matricial.</li>
+    <li>Vectores 1D vs. columna: en NumPy <code>y</code> de forma <code>(n,)</code> funciona bien con <code>@</code>; si se mezcla con <code>(n,1)</code> el broadcasting puede producir matrices \(n\times n\) sin error.</li>
+  </ul>
+</div>
+
+<details id="simple">
+<summary><span class="pid">★</span> Caso particular: regresión simple \(y_i=\beta_0+\beta_1x_i+\epsilon_i\) (fórmulas cerradas)</summary>
+<div class="body">
+<p>Con \(k=2\), \(\mX=\begin{bmatrix}\mathbf 1 & \mathbf x\end{bmatrix}\), y por P7 (productos internos entre columnas):</p>
+\[ \mX^T\mX = \begin{bmatrix} n & \sum x_i\\ \sum x_i & \sum x_i^2\end{bmatrix},\qquad \mX^T\vy = \begin{bmatrix}\sum y_i\\ \sum x_iy_i\end{bmatrix} \]
+<p>Inversa de \(2\times2\): \(\begin{bmatrix}a&b\\c&d\end{bmatrix}^{-1}=\frac{1}{ad-bc}\begin{bmatrix}d&-b\\-c&a\end{bmatrix}\), con determinante \(n\sum x_i^2-(\sum x_i)^2 = n\sum(x_i-\bar x)^2\). Multiplicando y simplificando:</p>
+\[ \hat\beta_1 = \frac{n\sum x_iy_i - \sum x_i\sum y_i}{n\sum x_i^2-(\sum x_i)^2} = \frac{\sum (x_i-\bar x)(y_i-\bar y)}{\sum (x_i-\bar x)^2} = \frac{\widehat{\operatorname{Cov}}(x,y)}{\widehat{\operatorname{Var}}(x)},\qquad \hat\beta_0 = \bar y - \hat\beta_1\bar x \]
+<p class="small">La segunda forma de \(\hat\beta_0\) sale directo de la primera ecuación normal: \(n\hat\beta_0+\hat\beta_1\sum x_i=\sum y_i\); dividiendo por \(n\). Interpretación: la recta pasa por \((\bar x,\bar y)\). La condición \(\operatorname{rank}(\mX)=2\) acá es simplemente que no todos los \(x_i\) sean iguales.</p>
+<pre><code>xs = x[:, 0]
+b1 = np.sum((xs - xs.mean()) * (y - y.mean())) / np.sum((xs - xs.mean())**2)
+b0 = y.mean() - b1 * xs.mean()
+X1 = np.column_stack([np.ones(n), xs])
+print(np.allclose(np.linalg.solve(X1.T @ X1, X1.T @ y), [b0, b1]))  # True</code></pre>
+</div>
+</details>
+
+<h3>Para hacer en frío (autoevaluación)</h3>
+<ol>
+  <li>Sin mirar: escribir \(RSS(\vb)\) en forma matricial, expandirla y justificar por qué los términos cruzados se juntan.</li>
+  <li>Derivar la Regla 2 por componentes y deducir el gradiente de RSS.</li>
+  <li>Llegar a las ecuaciones normales por el camino geométrico (\(\mX^T\ve=\mathbf 0\)) sin usar derivadas.</li>
+  <li>Probar que \(\vbh\) es mínimo global con la expansión \(RSS(\vbh+\vv)=RSS(\vbh)+\|\mX\vv\|^2\).</li>
+  <li>Demostrar \(E[\vbh\mid\mX]=\vb\) y \(\operatorname{Var}(\vbh\mid\mX)=\sigma^2(\mX^T\mX)^{-1}\) indicando qué supuesto se usa en cada paso.</li>
+</ol>
+
+</main>
+
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    if (window.renderMathInElement) {
+      renderMathInElement(document.body, {
+        delimiters: [
+          { left: "\\[", right: "\\]", display: true },
+          { left: "\\(", right: "\\)", display: false }
+        ],
+        macros: {
+          "\\mX": "\\mathbf{X}",
+          "\\mA": "\\mathbf{A}",
+          "\\mB": "\\mathbf{B}",
+          "\\mC": "\\mathbf{C}",
+          "\\mI": "\\mathbf{I}",
+          "\\vy": "\\mathbf{y}",
+          "\\ve": "\\mathbf{e}",
+          "\\vv": "\\mathbf{v}",
+          "\\va": "\\mathbf{a}",
+          "\\vb": "\\boldsymbol{\\beta}",
+          "\\vbh": "\\hat{\\boldsymbol{\\beta}}",
+          "\\veps": "\\boldsymbol{\\epsilon}"
+        },
+        throwOnError: false
+      });
+    }
+
+    // Abrir el desplegable al que apunta una píldora o un #hash
+    function openTarget(hash) {
+      if (!hash) return;
+      var el = document.getElementById(decodeURIComponent(hash.slice(1)));
+      if (el && el.tagName === "DETAILS") {
+        el.open = true;
+        el.classList.add("flash");
+        setTimeout(function () { el.classList.remove("flash"); }, 1600);
+      }
+    }
+    openTarget(location.hash);
+    window.addEventListener("hashchange", function () { openTarget(location.hash); });
+
+    var all = function () { return document.querySelectorAll("#herramientas ~ details, #practica ~ details"); };
+    document.getElementById("openAll").addEventListener("click", function () { all().forEach(function (d) { d.open = true; }); });
+    document.getElementById("closeAll").addEventListener("click", function () { all().forEach(function (d) { d.open = false; }); });
+
+    // Al imprimir, desplegar todo
+    window.addEventListener("beforeprint", function () { document.querySelectorAll("details").forEach(function (d) { d.open = true; }); });
+  });
+</script>
+</body>
+</html>

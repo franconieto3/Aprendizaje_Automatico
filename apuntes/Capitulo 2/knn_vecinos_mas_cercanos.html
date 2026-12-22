@@ -1,0 +1,1274 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>K vecinos más cercanos (ESL 2.3)</title>
+
+<!-- KaTeX (requiere conexión la primera vez que se abre) -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+
+<style>
+:root {
+    --bg: #fbfaf7;
+    --fg: #1f2328;
+    --muted: #5b6470;
+    --line: #e2ded6;
+    --card: #ffffff;
+    --accent: #0f766e;
+    --accent-soft: #e6f4f2;
+    --warn: #9a5b00;
+    --warn-soft: #fff4e0;
+    --ok: #15803d;
+    --ok-soft: #eaf7ee;
+    --code-bg: #f3f1ec;
+    --step-hover: rgba(15, 118, 110, .06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #15171a;
+      --fg: #e6e6e3;
+      --muted: #a0a7b0;
+      --line: #2e3238;
+      --card: #1c1f23;
+      --accent: #5eead4;
+      --accent-soft: #15302d;
+      --warn: #fbbf24;
+      --warn-soft: #2d2412;
+      --ok: #4ade80;
+      --ok-soft: #13281a;
+      --code-bg: #22262b;
+      --step-hover: rgba(94, 234, 212, .07);
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font: 17px/1.65 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main { max-width: 860px; margin: 0 auto; padding: 2.5rem 1.25rem 5rem; }
+  header { border-bottom: 1px solid var(--line); margin-bottom: 2rem; padding-bottom: 1.25rem; }
+  .eyebrow { color: var(--accent); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; font-size: .8rem; margin: 0; }
+  h1 { font-size: 2rem; line-height: 1.2; margin: .35rem 0 .5rem; }
+  .sub { color: var(--muted); margin: 0; }
+  h2 { font-size: 1.4rem; margin: 3rem 0 .75rem; padding-top: .5rem; border-top: 1px solid var(--line); }
+  h3 { font-size: 1.1rem; margin: 2rem 0 .5rem; }
+  h4 { font-size: 1rem; margin: 1.5rem 0 .4rem; }
+  p, li { margin: .55rem 0; }
+  a { color: var(--accent); }
+  .katex-display { overflow-x: auto; overflow-y: hidden; padding: .2rem 0; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 1rem 1.25rem;
+    margin: 1.25rem 0;
+  }
+  .card > :first-child { margin-top: 0; }
+  .card > :last-child { margin-bottom: 0; }
+  .card.result { border-color: var(--ok); background: var(--ok-soft); }
+  .card.note { border-left: 4px solid var(--accent); background: var(--accent-soft); }
+  .card.warn { border-left: 4px solid var(--warn); background: var(--warn-soft); }
+  .tag {
+    display: inline-block; font-size: .72rem; font-weight: 600; letter-spacing: .03em;
+    padding: .1rem .5rem; border-radius: 999px; margin-bottom: .4rem;
+    background: var(--accent); color: var(--bg);
+  }
+  .card.result .tag { background: var(--ok); }
+  .card.warn .tag { background: var(--warn); }
+
+  /* píldoras que enlazan a la caja de herramientas */
+  a.ref {
+    display: inline-block; font-size: .72rem; font-weight: 700; text-decoration: none;
+    padding: 0 .45rem; border-radius: 999px; vertical-align: .15em;
+    border: 1px solid var(--accent); color: var(--accent); line-height: 1.5;
+  }
+  a.ref:hover { background: var(--accent); color: var(--bg); }
+
+  nav.toc { columns: 2; column-gap: 2rem; font-size: .95rem; }
+  nav.toc ol { margin: 0; padding-left: 1.3rem; }
+  nav.toc li { margin: .2rem 0; break-inside: avoid; }
+  @media (max-width: 640px) { nav.toc { columns: 1; } }
+
+  details {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    margin: .6rem 0;
+    scroll-margin-top: 1rem;
+  }
+  details > summary {
+    cursor: pointer; padding: .7rem 1rem; font-weight: 600; list-style: none;
+    display: flex; gap: .6rem; align-items: baseline;
+  }
+  details > summary::-webkit-details-marker { display: none; }
+  details > summary::before { content: "▸"; color: var(--accent); transition: transform .15s; }
+  details[open] > summary::before { transform: rotate(90deg); }
+  details > summary .pid { color: var(--accent); font-variant-numeric: tabular-nums; min-width: 2.2rem; }
+  details > summary .used { margin-left: auto; font-weight: 400; color: var(--muted); font-size: .82rem; white-space: nowrap; }
+  details > .body { padding: 0 1.15rem 1rem; border-top: 1px dashed var(--line); }
+  details:target, details.flash { box-shadow: 0 0 0 2px var(--accent); }
+
+  .toolbar { display: flex; gap: .5rem; margin: .5rem 0 1rem; }
+  button {
+    font: inherit; font-size: .85rem; cursor: pointer; color: var(--fg);
+    background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: .3rem .7rem;
+  }
+  button:hover { border-color: var(--accent); }
+
+  table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .95rem; }
+  th, td { border: 1px solid var(--line); padding: .45rem .6rem; text-align: left; vertical-align: top; }
+  th { background: var(--code-bg); }
+
+  pre {
+    background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px;
+    padding: .9rem 1rem; overflow-x: auto; font-size: .86rem; line-height: 1.5;
+  }
+  code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; }
+  p code, li code, td code { background: var(--code-bg); padding: .05rem .3rem; border-radius: 4px; font-size: .9em; }
+
+  ol.steps { counter-reset: s; list-style: none; padding-left: 0; }
+  ol.steps > li { counter-increment: s; position: relative; padding-left: 2.2rem; border-left: 2px solid var(--line); margin-left: .6rem; padding-bottom: .4rem; }
+  ol.steps > li::before {
+    content: counter(s); position: absolute; left: -.8rem; top: .1rem;
+    width: 1.5rem; height: 1.5rem; border-radius: 50%; text-align: center; line-height: 1.5rem;
+    background: var(--accent); color: var(--bg); font-size: .8rem; font-weight: 700;
+  }
+  .small { font-size: .88rem; color: var(--muted); }
+  figure { margin: 1.5rem 0; text-align: center; }
+  figure svg { max-width: 100%; height: auto; }
+  figcaption { font-size: .88rem; color: var(--muted); margin-top: .4rem; }
+
+  /* ---------- pasos con anotación al pasar el mouse ---------- */
+  .step {
+    position: relative;
+    margin: .4rem -.75rem;
+    padding: .05rem 4.5rem .05rem .75rem;
+    border-left: 3px solid var(--line);
+    border-radius: 6px;
+    outline: none;
+    transition: background .15s, border-color .15s;
+  }
+  .step::after {
+    content: attr(data-p);
+    position: absolute; right: .4rem; top: .45rem;
+    font-size: .68rem; font-weight: 700; white-space: nowrap;
+    color: var(--muted); border: 1px dashed var(--muted);
+    border-radius: 999px; padding: 0 .45rem; line-height: 1.6;
+  }
+  .step:hover, .step:focus-visible, .step.touch-open { background: var(--step-hover); border-left-color: var(--accent); }
+  .step:hover::after, .step:focus-visible::after, .step.touch-open::after { color: var(--accent); border: 1px solid var(--accent); }
+  .anno {
+    position: absolute; left: .5rem; right: .5rem; top: 100%;
+    z-index: 30;
+    background: var(--card);
+    border: 1px solid var(--accent);
+    border-radius: 10px;
+    padding: .65rem .9rem;
+    box-shadow: 0 10px 28px rgba(0,0,0,.18);
+    font-size: .9rem; line-height: 1.55;
+    opacity: 0; visibility: hidden; transform: translateY(-4px); pointer-events: none;
+    transition: opacity .12s, transform .12s, visibility 0s linear .12s;
+  }
+  .anno p { margin: .35rem 0; }
+  .anno .anno-h { display: block; color: var(--accent); font-size: .85rem; margin-bottom: .15rem; }
+  .anno .anno-link { display: inline-block; margin-top: .2rem; font-size: .82rem; }
+  .anno .katex-display { margin: .3rem 0; }
+  .step:hover > .anno, .step:focus-visible > .anno, .step.touch-open > .anno {
+    opacity: 1; visibility: visible; transform: none; pointer-events: auto;
+    transition: opacity .15s .15s, transform .15s .15s, visibility 0s linear .15s;
+  }
+  /* regla aparte: si el navegador no soporta :has, no invalida la de arriba */
+  .step:has(.anno a:focus-visible) > .anno { opacity: 1; visibility: visible; transform: none; pointer-events: auto; }
+  /* pantallas anchas: la anotación aparece en el margen derecho, como nota al margen */
+  @media (min-width: 1500px) {
+    .anno { left: calc(100% + 1.25rem); right: auto; top: 0; width: 310px; transform: translateX(-4px); }
+    .anno::before { content: ""; position: absolute; left: -1.35rem; top: 0; width: 1.35rem; height: 100%; }
+  }
+  /* modo "siempre visibles" (botón flotante) e impresión */
+  body.anno-all .anno {
+    position: static; width: auto; margin: .2rem 0 .7rem;
+    opacity: 1; visibility: visible; transform: none; pointer-events: auto;
+    box-shadow: none; border-style: dashed;
+  }
+  body.anno-all .anno::before { display: none; }
+  #annoToggle {
+    position: fixed; right: 1rem; bottom: 1rem; z-index: 40;
+    box-shadow: 0 4px 14px rgba(0,0,0,.15);
+  }
+  #annoToggle[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+
+  @media print {
+    body { font-size: 12pt; background: #fff; color: #000; }
+    .toolbar, nav.toc, #annoToggle { display: none; }
+    details { break-inside: avoid; }
+    .anno { position: static !important; opacity: 1 !important; visibility: visible !important; transform: none !important; width: auto !important; box-shadow: none; margin: .2rem 0 .6rem; }
+  }
+</style>
+<style>
+  /* ---------- específicos de este apunte ---------- */
+  .lab { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 1rem; margin: 1.5rem 0; }
+  .lab canvas { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; cursor: crosshair; }
+  .lab #knnChart { cursor: default; margin-top: .9rem; }
+  .lab-controls { display: flex; flex-wrap: wrap; gap: .6rem 1.2rem; align-items: center; margin: 0 0 .8rem; font-size: .92rem; }
+  .lab-controls label { display: inline-flex; gap: .35rem; align-items: center; cursor: pointer; }
+  .lab-controls input[type=range] { width: 210px; accent-color: var(--accent); }
+  .lab-stats { font-size: .9rem; margin: .6rem 0 0; color: var(--fg); }
+  .kbadge { display: inline-block; min-width: 2.2rem; text-align: center; font-weight: 700; color: var(--accent); }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  @media (max-width: 700px) { .two { grid-template-columns: 1fr; } }
+  .blue { color: #2f6fdf; font-weight: 600; }
+  .orange { color: #e8890c; font-weight: 600; }
+</style>
+</head>
+<body>
+<button type="button" id="annoToggle" aria-pressed="false" title="Alternar anotaciones">Anotaciones: al pasar el mouse</button>
+<main>
+
+<header>
+  <p class="eyebrow">Capítulo 2 · ESL 2.3 (+ conexiones con 2.4, 2.5 y 2.9)</p>
+  <h1>K vecinos más cercanos (k-NN)</h1>
+  <p class="sub">Qué es, cómo clasifica, por qué funciona, cuánto "cuesta" en grados de libertad, su balance sesgo–varianza y cuándo falla. Con un laboratorio que reproduce las figuras 2.1–2.5 del libro y una receta para la práctica.</p>
+</header>
+
+<!-- ============================================================ -->
+<div class="card result">
+  <span class="tag">En 30 segundos</span>
+  <ul>
+    <li><b>Predicción:</b> promediar las respuestas de los \(k\) puntos de entrenamiento más cercanos a \(x\):
+      \[ \boxed{\hat Y(x) = \frac{1}{k}\sum_{x_i\in N_k(x)} y_i} \]</li>
+    <li><b>Clasificación</b> (clases codificadas 0/1): \(\hat Y\) es la proporción de la clase 1 entre los vecinos; asignar la clase 1 si \(\hat Y>0.5\) es <b>votar por mayoría</b>.</li>
+    <li><b>Supuesto:</b> \(f\) es <i>localmente constante</i> (OLS supone que es <i>globalmente lineal</i>). KNN tiene sesgo bajo y varianza alta; OLS, al revés.</li>
+    <li><b>Complejidad:</b> un solo hiperparámetro \(k\), pero \(\text{df}=N/k\) grados de libertad efectivos. Con \(k=1\) el error de entrenamiento es 0, así que <b>\(k\) no se elige con el error de entrenamiento</b>: se usa un conjunto de test o validación cruzada.</li>
+    <li><b>Por qué funciona:</b> aproxima \(E[Y\mid X=x]\) (y en clasificación, el clasificador de Bayes) promediando en un entorno de \(x\). <b>Cuándo falla:</b> en dimensión alta los "vecinos" dejan de estar cerca (maldición de la dimensionalidad).</li>
+    <li><b>Sesgo–varianza</b> (con \(x_i\) fijos): \(\;\text{EPE}_k(x_0)=\sigma^2+\big[f(x_0)-\tfrac1k\sum_{\ell} f(x_{(\ell)})\big]^2+\tfrac{\sigma^2}{k}\).</li>
+  </ul>
+</div>
+
+<div class="card note">
+  <span class="tag">Cómo leer este apunte</span>
+  <p>Igual que en el <a href="deduccion_estimador_ols.html">apunte de OLS</a>: los pasos con una barra a la izquierda y una etiqueta a la derecha (por ejemplo <b>P5</b>) tienen una <b>anotación oculta</b>. Pasá el mouse por el paso (o tocalo en el celular) para ver qué herramienta se usa y cómo. El botón de abajo a la derecha las deja todas visibles.</p>
+  <p>Las derivaciones completas están al final, en la <a href="#herramientas">Caja de herramientas</a>. El <a href="#lab">laboratorio</a> es interactivo: cambiá \(k\) y hacé clic en el mapa.</p>
+</div>
+
+<nav class="toc card">
+  <ol>
+    <li><a href="#s1">Contexto: dos formas de predecir</a></li>
+    <li><a href="#s2">El método de k vecinos</a></li>
+    <li><a href="#s3">KNN para clasificar: voto por mayoría</a></li>
+    <li><a href="#s4">k = 15 vs. k = 1 (Voronoi)</a></li>
+    <li><a href="#s5">Grados de libertad efectivos: N/k</a></li>
+    <li><a href="#s6">De mínimos cuadrados a vecinos (2.3.3)</a></li>
+    <li><a href="#lab">Laboratorio: figuras 2.1–2.5 en vivo</a></li>
+    <li><a href="#s7">¿Por qué funciona? (2.4)</a></li>
+    <li><a href="#s8">Sesgo–varianza de KNN (2.9)</a></li>
+    <li><a href="#s9">Maldición de la dimensionalidad (2.5)</a></li>
+    <li><a href="#s10">Resumen: OLS vs. KNN</a></li>
+    <li><a href="#herramientas">Caja de herramientas</a></li>
+    <li><a href="#practica">Para la práctica</a></li>
+  </ol>
+</nav>
+
+<!-- ============================================================ -->
+<h2 id="s1">1. Contexto: dos formas simples de predecir</h2>
+<p>La sección 2.3 de ESL presenta dos métodos de predicción simples pero potentes, que están en extremos opuestos:</p>
+<ul>
+  <li>el <b>modelo lineal ajustado por mínimos cuadrados</b>, que hace supuestos enormes sobre la estructura y da predicciones <b>estables pero posiblemente imprecisas</b>;</li>
+  <li>la regla de los <b>\(k\) vecinos más cercanos</b>, que hace supuestos estructurales muy suaves: sus predicciones suelen ser <b>precisas pero pueden ser inestables</b>.</li>
+</ul>
+<p><b>Notación.</b> Hay un conjunto de entrenamiento \(\mathcal T=\{(x_i,y_i)\}_{i=1}^N\) con entradas \(x_i\in\mathbb R^p\). En el ejemplo del libro \(p=2\), \(N=200\) y la salida es una clase \(G\in\{\)<span class="blue">BLUE</span>, <span class="orange">ORANGE</span>\(\}\), 100 puntos de cada una. Se codifica \(Y=0\) para BLUE e \(Y=1\) para ORANGE, y se trata \(Y\) como si fuera numérica.</p>
+
+<h3>El modelo lineal (2.3.1), en una línea</h3>
+<p>Se ajusta \(\hat Y = x^T\hat\beta\) con \(\hat\beta=(\mX^T\mX)^{-1}\mX^T\vy\) (la deducción completa está en el <a href="deduccion_estimador_ols.html">apunte de OLS</a>). Para clasificar, se convierte la predicción numérica en una clase:</p>
+<div class="step" tabindex="0" data-p="nota">
+\[ \hat G(x)=\begin{cases}\text{ORANGE} & \text{si } x^T\hat\beta>0.5\\ \text{BLUE} & \text{si } x^T\hat\beta\le 0.5\end{cases} \qquad\text{frontera de decisión: } \{x: x^T\hat\beta=0.5\} \]
+<aside class="anno">
+  <b class="anno-h">Por qué 0.5 y por qué la frontera es una recta</b>
+  <p>\(\hat Y\) estima algo entre 0 y 1 (en §7 se ve que estima \(\Pr(\text{ORANGE}\mid x)\)), así que 0.5 es el punto medio entre las dos codificaciones.</p>
+  <p>Con \(p=2\) e intercepto, \(x^T\hat\beta=\hat\beta_0+\hat\beta_1x_1+\hat\beta_2x_2=0.5\) es la ecuación de una <b>recta</b> en el plano \((x_1,x_2)\). En general, un hiperplano.</p>
+</aside>
+</div>
+<p>En la figura 2.1 del libro (reproducida en el <a href="#lab">laboratorio</a>, opción "Regresión lineal") hay varios puntos mal clasificados a ambos lados de la recta. ¿El modelo es demasiado rígido, o esos errores son inevitables? Depende de cómo se generaron los datos. ESL plantea dos escenarios:</p>
+<div class="two">
+  <div class="card">
+    <span class="tag">Escenario 1</span>
+    <p>Cada clase sale de <b>una normal bivariada</b> con componentes no correlacionadas y medias distintas.</p>
+    <p>Acá una frontera lineal es lo mejor que se puede hacer (cap. 4). La superposición entre clases es inevitable.</p>
+  </div>
+  <div class="card">
+    <span class="tag">Escenario 2</span>
+    <p>Cada clase sale de una <b>mezcla de 10 normales de varianza chica</b>, cuyas medias también son normales.</p>
+    <p>Acá la frontera óptima es no lineal y hasta disconexa: una recta está lejos de ser óptima.</p>
+  </div>
+</div>
+<p class="small"><b>Mezcla de normales</b>, como modelo generativo: primero se sortea cuál de las componentes se usa (una variable discreta) y después se genera la observación con esa normal.</p>
+<p>El método de vecinos está, en cierto sentido, en el extremo opuesto del modelo lineal y se adapta mucho mejor al segundo escenario.</p>
+
+<!-- ============================================================ -->
+<h2 id="s2">2. El método de k vecinos más cercanos (2.3.2)</h2>
+<p>Los métodos de vecinos más cercanos usan las observaciones de \(\mathcal T\) más cercanas a \(x\) en el espacio de entradas para formar \(\hat Y\). Concretamente, el ajuste por \(k\) vecinos más cercanos es:</p>
+<div class="step" tabindex="0" data-p="P1">
+\[ \hat Y(x)=\frac{1}{k}\sum_{x_i\in N_k(x)} y_i \qquad (2.8) \]
+<aside class="anno">
+  <b class="anno-h">P1 — "Cercano" necesita una distancia</b>
+  <p>\(N_k(x)\) es el <b>entorno</b> de \(x\) formado por los \(k\) puntos \(x_i\) de entrenamiento más cercanos. Salvo que se diga otra cosa, la distancia es la euclídea:</p>
+  <p>\(d(x,x_i)=\|x-x_i\|=\sqrt{\textstyle\sum_{j=1}^p (x_j-x_{ij})^2}\).</p>
+  <p>Para ordenar vecinos alcanza con \(\|x-x_i\|^2\) (sin la raíz): la raíz es creciente y no cambia el orden.</p>
+  <a class="anno-link" href="#P1">detalle →</a>
+</aside>
+</div>
+<p>En palabras: <b>se buscan las \(k\) observaciones con \(x_i\) más cerca de \(x\) y se promedian sus respuestas</b>. Como algoritmo, para un punto nuevo \(x\):</p>
+<ol class="steps">
+  <li>Calcular la distancia \(d_i=\|x-x_i\|\) a cada uno de los \(N\) puntos de entrenamiento.</li>
+  <li>Quedarse con los índices de las \(k\) distancias más chicas: eso es \(N_k(x)\).</li>
+  <li><b>Regresión:</b> promediar sus \(y_i\). <b>Clasificación:</b> votar por mayoría (§3).</li>
+</ol>
+
+<figure>
+<svg viewBox="0 0 470 290" role="img" aria-label="Entorno de los 5 vecinos más cercanos de un punto">
+  <g style="color: var(--fg)">
+    <circle cx="250" cy="150" r="48" stroke="currentColor" stroke-dasharray="5 4" style="fill:var(--accent-soft)"/>
+    <g stroke="currentColor" stroke-width="0.8" opacity=".7">
+      <line x1="250" y1="150" x2="220" y2="130"/><line x1="250" y1="150" x2="285" y2="135"/>
+      <line x1="250" y1="150" x2="240" y2="195"/><line x1="250" y1="150" x2="275" y2="180"/>
+      <line x1="250" y1="150" x2="205" y2="165"/>
+    </g>
+    <g fill="#2f6fdf" style="stroke:var(--card)">
+      <circle cx="220" cy="130" r="6"/><circle cx="205" cy="165" r="6"/><circle cx="330" cy="110" r="6"/>
+      <circle cx="150" cy="120" r="6"/><circle cx="320" cy="220" r="6"/><circle cx="300" cy="60" r="6"/>
+      <circle cx="200" cy="60" r="6"/><circle cx="90" cy="90" r="6"/>
+    </g>
+    <g fill="#e8890c" style="stroke:var(--card)">
+      <circle cx="285" cy="135" r="6"/><circle cx="240" cy="195" r="6"/><circle cx="275" cy="180" r="6"/>
+      <circle cx="180" cy="230" r="6"/><circle cx="120" cy="200" r="6"/><circle cx="380" cy="170" r="6"/>
+      <circle cx="400" cy="250" r="6"/><circle cx="260" cy="260" r="6"/>
+    </g>
+    <circle cx="250" cy="150" r="5" fill="currentColor"/>
+    <text x="256" y="146" font-size="14" fill="currentColor" font-weight="700">x</text>
+    <text x="302" y="96" font-size="13" fill="currentColor">N₅(x)</text>
+  </g>
+</svg>
+<figcaption>Con \(k=5\): el entorno \(N_5(x)\) es el círculo cuyo radio es la distancia al 5.º vecino. Hay 3 ORANGE y 2 BLUE, así que \(\hat Y(x)=3/5=0.6>0.5\) y se clasifica como ORANGE. El radio <b>se adapta</b>: donde hay muchos datos el entorno es chico, y donde hay pocos, grande.</figcaption>
+</figure>
+
+<div class="card warn">
+  <span class="tag">Dos detalles prácticos</span>
+  <ul>
+    <li><b>No hay "entrenamiento":</b> el modelo <i>es</i> el conjunto de datos (se lo llama <i>memory-based</i> o <i>lazy learning</i>). El costo está en predecir: \(O(Np)\) por cada punto nuevo.</li>
+    <li><b>La escala importa:</b> la distancia euclídea suma diferencias en las unidades de cada variable. Si una variable se mide en metros y otra en milímetros, la segunda domina la distancia. Por eso, en general, <b>se estandarizan las variables</b> antes de aplicar KNN.</li>
+  </ul>
+</div>
+<p>El método se define exactamente igual para <b>regresión</b> con salida cuantitativa, aunque ahí \(k=1\) sería una elección poco probable (copiaría el ruido de un único punto).</p>
+
+<!-- ============================================================ -->
+<h2 id="s3">3. KNN para clasificar: voto por mayoría</h2>
+<p>En la figura 2.2 de ESL se usan los mismos datos que en la 2.1 con \(k=15\), promediando la respuesta codificada 0/1. Entonces \(\hat Y\) es la <b>proporción de ORANGE en el entorno</b>:</p>
+<div class="step" tabindex="0" data-p="P2">
+\[ \hat Y(x)=\frac1k\sum_{x_i\in N_k(x)} y_i=\frac{\#\{\text{ORANGE en } N_k(x)\}}{k} \]
+<aside class="anno">
+  <b class="anno-h">P2 — El promedio de ceros y unos es una proporción</b>
+  <p>Cada \(y_i\) vale 1 si el vecino es ORANGE y 0 si es BLUE. Al sumar, los BLUE no aportan nada y cada ORANGE aporta 1: la suma <b>cuenta</b> los ORANGE. Dividir por \(k\) da la proporción.</p>
+  <a class="anno-link" href="#P2">detalle →</a>
+</aside>
+</div>
+<p>Asignar ORANGE cuando \(\hat Y>0.5\) equivale a un <b>voto por mayoría</b> en el entorno:</p>
+<div class="step" tabindex="0" data-p="nota">
+\[ \hat Y(x)>\tfrac12 \iff \#\text{ORANGE}>\tfrac k2 \iff \#\text{ORANGE}>\#\text{BLUE} \]
+<aside class="anno">
+  <b class="anno-h">De la proporción al voto</b>
+  <p>Primera equivalencia: multiplicar por \(k>0\). Segunda: como \(\#\text{BLUE}=k-\#\text{ORANGE}\), la condición \(\#\text{ORANGE}>k-\#\text{ORANGE}\) es lo mismo que \(2\,\#\text{ORANGE}>k\).</p>
+  <p>Con \(k\) <b>impar</b> no puede haber empate (\(\hat Y=0.5\)) entre dos clases. Por eso se suele elegir \(k\) impar.</p>
+</aside>
+</div>
+<p>Las regiones coloreadas de la figura 2.2 se obtienen evaluando esta regla sobre una grilla fina del plano. Las fronteras son mucho más irregulares que la recta y <b>responden a grupos locales</b> donde domina una clase.</p>
+<p><b>Con \(K\) clases</b> (generalización natural): se estima la proporción de cada clase en el entorno y se elige la más votada:</p>
+<div class="step" tabindex="0" data-p="P2">
+\[ \hat p_g(x)=\frac1k\sum_{x_i\in N_k(x)} I(g_i=g), \qquad \hat G(x)=\underset{g}{\operatorname{argmax}}\ \hat p_g(x) \]
+<aside class="anno">
+  <b class="anno-h">P2 — Una indicadora por clase</b>
+  <p>\(I(g_i=g)\) vale 1 si el vecino \(i\) es de la clase \(g\) y 0 si no. Es lo mismo que codificar cada clase con su propia variable 0/1 (<i>one-hot</i>) y promediar cada una: las \(\hat p_g(x)\) suman 1. En §7 se ve que esto aproxima el clasificador de Bayes.</p>
+  <a class="anno-link" href="#P2">detalle →</a>
+</aside>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="s4">4. k = 15 vs. k = 1: la teselación de Voronoi</h2>
+<p>La figura 2.3 de ESL muestra la clasificación por <b>1 vecino más cercano</b>: \(\hat Y\) toma el valor \(y_\ell\) del punto \(x_\ell\) más cercano a \(x\). Las regiones se pueden calcular con facilidad y forman una <b>teselación de Voronoi</b> de los datos de entrenamiento:</p>
+<div class="step" tabindex="0" data-p="P3">
+\[ V_i=\{x:\ \|x-x_i\|\le\|x-x_j\|\ \text{ para todo } j\}, \qquad \hat G(x)=g_i \ \text{ para todo } x\in V_i \]
+<aside class="anno">
+  <b class="anno-h">P3 — Celdas de Voronoi</b>
+  <p>\(V_i\) es la "baldosa" de \(x_i\): la región del plano donde \(x_i\) es el punto de entrenamiento más cercano. El borde entre las celdas de \(x_i\) y \(x_j\) está sobre la <b>mediatriz</b> del segmento que los une (los puntos que quedan a la misma distancia de ambos). Por eso la frontera de 1-NN está hecha de <b>tramos rectos</b>: las aristas entre celdas de puntos con distinta clase.</p>
+  <a class="anno-link" href="#P3">derivación →</a>
+</aside>
+</div>
+<p>La frontera de decisión es todavía más irregular que con \(k=15\).</p>
+
+<h3>Error de entrenamiento: un mal criterio para elegir k</h3>
+<p>En la figura 2.2 hay muchos menos puntos de entrenamiento mal clasificados que en la 2.1. Eso no debería tranquilizarnos mucho, porque en la figura 2.3 no hay <b>ningún</b> error:</p>
+<div class="step" tabindex="0" data-p="P1">
+\[ k=1:\qquad \hat Y(x_i)=y_i\ \ \text{para todo } i \quad\Longrightarrow\quad \text{error de entrenamiento}=0 \]
+<aside class="anno">
+  <b class="anno-h">P1 — Cada punto es su propio vecino más cercano</b>
+  <p>Al predecir en un punto de entrenamiento \(x_i\), la distancia a sí mismo es \(\|x_i-x_i\|=0\), la más chica posible. Entonces el vecino más cercano de \(x_i\) es \(x_i\) y la predicción es su propia etiqueta.</p>
+  <p>(Única excepción: dos puntos con la misma \(x\) y distinta clase.)</p>
+</aside>
+</div>
+<p>Pensándolo un poco, para KNN el error de entrenamiento debería ser, aproximadamente, <b>creciente en \(k\)</b>, y siempre 0 para \(k=1\). Por eso no se puede usar la suma de errores al cuadrado sobre el entrenamiento para elegir \(k\): <b>siempre elegiríamos \(k=1\)</b>. Para comparar métodos hace falta un <b>conjunto de test independiente</b> (o validación cruzada, cap. 7).</p>
+
+<!-- ============================================================ -->
+<h2 id="s5">5. Grados de libertad efectivos: N/k</h2>
+<p>Parece que KNN tiene un único parámetro, \(k\), frente a los \(p\) parámetros de mínimos cuadrados. Pero ESL anticipa que el <b>número efectivo de parámetros</b> de KNN es \(N/k\), en general mayor que \(p\), y que <b>decrece al aumentar \(k\)</b>.</p>
+<p><b>Intuición del libro:</b> si los entornos no se superpusieran, habría \(N/k\) entornos y en cada uno se ajustaría un parámetro (una media).</p>
+<p><b>Versión precisa</b> (adelanto del cap. 7). Las predicciones en los puntos de entrenamiento se pueden escribir como \(\hat\vy=\mS\vy\), con una matriz \(\mS\) de \(N\times N\) que depende sólo de las \(x\):</p>
+<div class="step" tabindex="0" data-p="P11">
+\[ S_{ij}=\begin{cases}\dfrac1k & \text{si } x_j\in N_k(x_i)\\[1mm] 0 & \text{si no}\end{cases} \qquad\Longrightarrow\qquad \hat y_i=\sum_{j=1}^N S_{ij}\,y_j \]
+<aside class="anno">
+  <b class="anno-h">P11 — KNN es un suavizador lineal</b>
+  <p>La fila \(i\) de \(\mS\) tiene exactamente \(k\) entradas iguales a \(1/k\), en las columnas de los vecinos de \(x_i\). Multiplicar esa fila por \(\vy\) promedia los \(y_j\) de esos vecinos, que es justamente (2.8). Como \(\mS\) no depende de \(\vy\), la predicción es <b>lineal en \(\vy\)</b>, igual que en OLS.</p>
+  <a class="anno-link" href="#P11">derivación →</a>
+</aside>
+</div>
+<p>Para un suavizador lineal, los grados de libertad efectivos se definen como la traza de \(\mS\):</p>
+<div class="step" tabindex="0" data-p="P4">
+\[ \text{df}=\operatorname{tr}(\mS)=\sum_{i=1}^N S_{ii}=\sum_{i=1}^N\frac1k=\frac{N}{k} \]
+<aside class="anno">
+  <b class="anno-h">P4 — Traza: suma de la diagonal</b>
+  <p>\(S_{ii}\) es el peso que recibe \(y_i\) en su propia predicción. Como \(x_i\in N_k(x_i)\) (distancia 0, ver §4), siempre \(S_{ii}=1/k\). Sumando los \(N\) términos de la diagonal: \(N/k\).</p>
+  <a class="anno-link" href="#P4">derivación →</a>
+</aside>
+</div>
+<div class="step" tabindex="0" data-p="P4">
+<p><b>Comparación con OLS:</b> \(\hat\vy=\mH\vy\) con \(\mH=\mX(\mX^T\mX)^{-1}\mX^T\), y \(\operatorname{tr}(\mH)=p\). Los dos extremos de KNN: \(k=1\Rightarrow\text{df}=N\) (un parámetro por dato, interpola) y \(k=N\Rightarrow\text{df}=1\) (predice \(\bar y\) en todas partes, una constante).</p>
+<aside class="anno">
+  <b class="anno-h">P4 — Propiedad cíclica de la traza</b>
+  <p>\(\operatorname{tr}(\mH)=\operatorname{tr}\big(\mX\,[(\mX^T\mX)^{-1}\mX^T]\big)=\operatorname{tr}\big([(\mX^T\mX)^{-1}\mX^T]\,\mX\big)=\operatorname{tr}(\mI_p)=p\).</p>
+  <p>Se usa \(\operatorname{tr}(\mA\mB)=\operatorname{tr}(\mB\mA)\): la matriz \(N\times N\) pasa a ser una \(p\times p\) que es la identidad.</p>
+  <a class="anno-link" href="#P4">derivación →</a>
+</aside>
+</div>
+<p>En la figura 2.4 (y en el gráfico del laboratorio) el eje horizontal muestra a la vez \(k\) y \(\text{df}=N/k\): con \(N=200\), \(k=151\) son ≈1,3 df y \(k=1\) son 200 df. La regresión lineal, con intercepto y dos variables, aparece en \(\text{df}=3\).</p>
+<p>ESL concluye que KNN parece más apropiado para el escenario 2 (mezclas), mientras que con datos normales (escenario 1) sus fronteras serían innecesariamente ruidosas.</p>
+
+<!-- ============================================================ -->
+<h2 id="s6">6. De mínimos cuadrados a vecinos más cercanos (2.3.3)</h2>
+<div class="two">
+  <div class="card">
+    <span class="tag">Mínimos cuadrados</span>
+    <p>Frontera <b>muy suave</b> y aparentemente estable de ajustar, pero depende fuertemente de que una frontera lineal sea apropiada.</p>
+    <p>En el lenguaje que se desarrolla después: <b>varianza baja y sesgo potencialmente alto</b>.</p>
+  </div>
+  <div class="card">
+    <span class="tag">k vecinos</span>
+    <p>No depende de supuestos fuertes y se adapta a cualquier situación. Pero cada tramo de la frontera depende de un puñado de puntos y de su posición exacta: es <b>ondulada e inestable</b>.</p>
+    <p><b>Varianza alta y sesgo bajo</b>.</p>
+  </div>
+</div>
+<p>Cada método funciona mejor en su situación: la regresión lineal en el escenario 1 y los vecinos en el escenario 2.</p>
+<h3>El "oráculo": cómo se generaron los datos</h3>
+<p>Los datos se simularon con un modelo entre los dos escenarios, pero más cerca del 2:</p>
+<ol class="steps">
+  <li>Se generan 10 medias \(m_k\sim\mathcal N\big((1,0)^T,\mI\big)\): son las de la clase BLUE. Otras 10 se generan de \(\mathcal N\big((0,1)^T,\mI\big)\): son las de ORANGE.</li>
+  <li>Para cada clase se generan 100 observaciones así: se elige una de sus \(m_k\) al azar, con probabilidad \(1/10\) cada una, y se genera \(x\sim\mathcal N(m_k,\mI/5)\).</li>
+</ol>
+<p>El resultado es una mezcla de grupos normales para cada clase. La figura 2.4 muestra el error al clasificar <b>10.000 observaciones nuevas</b> del mismo modelo, para mínimos cuadrados y para KNN con un rango de valores de \(k\). El laboratorio de abajo hace exactamente esto (con 5.000 observaciones de test).</p>
+<h3>Variantes que mejoran estos dos métodos</h3>
+<p>Muchas de las técnicas más usadas hoy son variantes de estos dos procedimientos. De hecho, 1-NN se lleva una buena parte del "mercado" en problemas de dimensión baja. Algunas mejoras:</p>
+<ul>
+  <li><b>Métodos de núcleo (kernel):</b> pesos que decrecen suavemente con la distancia al punto objetivo, en lugar de los pesos 0/1 de KNN.</li>
+  <li>En dimensión alta, núcleos de distancia modificados para <b>dar más importancia a algunas variables</b> que a otras.</li>
+  <li><b>Regresión local:</b> ajusta modelos lineales por mínimos cuadrados ponderados localmente, en lugar de ajustar constantes localmente.</li>
+  <li><b>Expansiones en bases</b> de las entradas originales: permiten modelos lineales arbitrariamente complejos.</li>
+  <li><b>Projection pursuit y redes neuronales:</b> sumas de modelos lineales transformados de forma no lineal.</li>
+</ul>
+
+<!-- ============================================================ -->
+<h2 id="lab">Laboratorio: las figuras 2.1–2.5 en vivo</h2>
+<p>Simulación con el mismo modelo del "oráculo" (200 puntos de entrenamiento y 5.000 de test). Elegí el método y \(k\). <b>Hacé clic en el mapa</b> para ver el entorno \(N_k(x)\) de ese punto y su voto. La línea violeta punteada es la <b>frontera de Bayes</b>, que se puede calcular exactamente porque se conocen las densidades (figura 2.5).</p>
+<div class="lab">
+  <div class="lab-controls">
+    <label><input type="radio" name="knnMethod" value="knn" checked> k-NN</label>
+    <label><input type="radio" name="knnMethod" value="lin"> Regresión lineal (fig. 2.1)</label>
+    <label><input type="radio" name="knnMethod" value="bayes"> Bayes (fig. 2.5)</label>
+    <label>k = <span class="kbadge" id="knnKLabel">15</span><input type="range" id="knnK" min="1" max="199" step="2" value="15"></label>
+    <label><input type="checkbox" id="knnBayes" checked> frontera de Bayes</label>
+    <button type="button" id="knnClear">Borrar punto</button>
+    <button type="button" id="knnNew">Nueva muestra</button>
+  </div>
+  <canvas id="knnMap" width="520" height="392" aria-label="Mapa de clasificación"></canvas>
+  <p class="lab-stats" id="knnStats"></p>
+  <canvas id="knnChart" width="520" height="270" aria-label="Error de entrenamiento y de test en función de k"></canvas>
+  <p class="small">Gráfico de abajo = figura 2.4: error de entrenamiento (azul) y de test (naranja) de KNN para todos los \(k\) impares; los cuadrados son la regresión lineal y la línea violeta es la tasa de Bayes. La línea vertical marca el \(k\) elegido.</p>
+</div>
+<div class="card note">
+  <span class="tag">Qué mirar</span>
+  <ul>
+    <li>\(k=1\): error de entrenamiento 0 y celdas de Voronoi; el error de test es alto.</li>
+    <li>Al subir \(k\) el error de entrenamiento crece, pero el de test primero baja y después sube: forma de U (§8).</li>
+    <li>El mejor \(k\) queda cerca de la tasa de Bayes, que es el piso: ningún clasificador puede bajar de ahí en promedio.</li>
+    <li>"Nueva muestra" cambia las medias \(m_k\): los números cambian bastante de una muestra a otra. Con una sola muestra de 200 puntos hay mucha variabilidad.</li>
+  </ul>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="s7">7. ¿Por qué funciona KNN? (conexión con 2.4)</h2>
+<h3>Regresión: aproximar la media condicional</h3>
+<p>Con pérdida cuadrática, el criterio para elegir \(f\) es el error de predicción esperado \(\text{EPE}(f)=E\big(Y-f(X)\big)^2\). Condicionando en \(X\):</p>
+<div class="step" tabindex="0" data-p="P5">
+\[ \text{EPE}(f)=E_X\,E_{Y\mid X}\big([Y-f(X)]^2\mid X\big) \quad\Longrightarrow\quad f(x)=\underset{c}{\operatorname{argmin}}\ E_{Y\mid X}\big([Y-c]^2\mid X=x\big) \]
+<aside class="anno">
+  <b class="anno-h">P5 — Minimizar punto a punto</b>
+  <p>El EPE es un promedio sobre \(x\) de una cantidad que sólo depende del valor \(f(x)\) en ese punto. Si en cada \(x\) se elige el \(c\) que minimiza la parte de adentro, se minimiza el promedio. Así, el problema "elegir una función" se reduce a muchos problemas "elegir un número".</p>
+  <a class="anno-link" href="#P5">derivación →</a>
+</aside>
+</div>
+<p>La solución es la <b>media condicional</b>, también llamada <b>función de regresión</b>:</p>
+<div class="step" tabindex="0" data-p="P5">
+\[ \boxed{f(x)=E(Y\mid X=x)} \]
+<aside class="anno">
+  <b class="anno-h">P5 — La media minimiza el error cuadrático</b>
+  <p>\(E[(Y-c)^2\mid x]=E[Y^2\mid x]-2c\,E[Y\mid x]+c^2\) es una parábola en \(c\). Derivando: \(-2E[Y\mid x]+2c=0\Rightarrow c=E[Y\mid x]\). Es la misma cuenta que la versión escalar de OLS.</p>
+  <a class="anno-link" href="#P5">derivación →</a>
+</aside>
+</div>
+<p>KNN intenta implementar esta receta <b>directamente</b> con los datos. Lo ideal sería promediar los \(y_i\) con \(x_i=x\) exactamente, pero casi nunca hay observaciones justo en \(x\). Entonces se conforma con</p>
+\[ \hat f(x)=\operatorname{Ave}\big(y_i\mid x_i\in N_k(x)\big) \qquad (2.14) \]
+<p>lo que implica <b>dos aproximaciones</b>:</p>
+<ul>
+  <li>la <b>esperanza</b> se aproxima con un <b>promedio</b> de datos de la muestra;</li>
+  <li><b>condicionar en un punto</b> se relaja a condicionar en una <b>región "cercana"</b> al punto.</li>
+</ul>
+<p>Con \(N\) grande, los puntos del entorno tienden a estar cerca de \(x\), y con \(k\) grande el promedio se estabiliza. Bajo condiciones de regularidad suaves sobre \(\Pr(X,Y)\) se puede probar que</p>
+\[ N,k\to\infty \ \text{ con } \ k/N\to 0 \quad\Longrightarrow\quad \hat f(x)\to E(Y\mid X=x) \]
+<p>Es decir, KNN es un <b>aproximador universal</b>. Entonces, ¿para qué buscar otra cosa? Porque en la práctica rara vez hay muestras tan grandes; si un modelo más estructurado es apropiado, da estimaciones más estables. Y, sobre todo, porque en dimensión alta el entorno deja de ser "local" (§9): la convergencia se sigue cumpliendo, pero cada vez más despacio.</p>
+
+<h3>Dos formas de aproximar la misma esperanza</h3>
+<table>
+  <tr><th></th><th>Mínimos cuadrados</th><th>k vecinos</th></tr>
+  <tr><td>Supuesto sobre \(f\)</td><td>\(f(x)\approx x^T\beta\): <b>globalmente lineal</b></td><td>\(f\) aproximadamente <b>constante localmente</b></td></tr>
+  <tr><td>Cómo usa los datos</td><td>Junta todos los \(x\) para estimar \(\beta=[E(XX^T)]^{-1}E(XY)\), reemplazando las esperanzas por promedios</td><td>Promedia sólo los \(y_i\) cercanos a \(x\)</td></tr>
+  <tr><td>Tipo de enfoque</td><td>Basado en un modelo</td><td>"Sin modelo", local</td></tr>
+</table>
+
+<h3>Clasificación: aproximar el clasificador de Bayes</h3>
+<p>Con pérdida 0–1 (todo error cuesta 1), minimizar el EPE punto a punto da el <b>clasificador de Bayes</b>:</p>
+<div class="step" tabindex="0" data-p="P7">
+\[ \hat G(x)=\underset{g}{\operatorname{argmin}}\,\big[1-\Pr(g\mid X=x)\big]=\underset{g}{\operatorname{argmax}}\ \Pr(g\mid X=x) \qquad (2.22\text{–}2.23) \]
+<aside class="anno">
+  <b class="anno-h">P7 — Con pérdida 0–1, gana la clase más probable</b>
+  <p>El costo esperado de decir \(g\) en \(x\) es \(\sum_k L(G_k,g)\Pr(G_k\mid x)\). Con pérdida 0–1 suman sólo las clases \(G_k\ne g\): eso es la probabilidad de equivocarse, \(1-\Pr(g\mid x)\). Minimizarla es maximizar \(\Pr(g\mid x)\).</p>
+  <a class="anno-link" href="#P7">derivación →</a>
+</aside>
+</div>
+<p>Su tasa de error se llama <b>tasa de Bayes</b>, y es el piso de la figura 2.4. KNN aproxima directamente esta solución:</p>
+<div class="step" tabindex="0" data-p="P2 · P6">
+\[ \Pr(g\mid X=x)\;\approx\;\hat p_g(x)=\frac1k\sum_{x_i\in N_k(x)}I(g_i=g) \]
+<aside class="anno">
+  <b class="anno-h">P2 · P6 — El voto por mayoría es "Bayes con estimaciones locales"</b>
+  <p>Se reemplaza la probabilidad condicional <b>en un punto</b> por la proporción observada <b>en un entorno</b> del punto (P2: una proporción es el promedio de indicadoras, que estima su esperanza, una probabilidad).</p>
+  <p>Con 0/1, \(E(Y\mid X=x)=\Pr(\text{ORANGE}\mid X=x)\) (P6). Por eso promediar la \(Y\) codificada y cortar en 0.5 es estimar la probabilidad y quedarse con la clase más probable.</p>
+  <a class="anno-link" href="#P6">derivación →</a>
+</aside>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="s8">8. Sesgo–varianza de KNN (conexión con 2.9)</h2>
+<p>KNN ilustra muy bien las fuerzas que compiten en la capacidad predictiva. Supongamos \(Y=f(X)+\varepsilon\) con \(E(\varepsilon)=0\) y \(\operatorname{Var}(\varepsilon)=\sigma^2\), y, para simplificar, que <b>los \(x_i\) de la muestra están fijos</b> (no son aleatorios). Notamos \(x_{(1)},\dots,x_{(k)}\) a los vecinos de \(x_0\), del más cercano al más lejano. Entonces:</p>
+<div class="step" tabindex="0" data-p="nota">
+\[ \hat f_k(x_0)=\frac1k\sum_{\ell=1}^k y_{(\ell)}=\frac1k\sum_{\ell=1}^k f(x_{(\ell)})+\frac1k\sum_{\ell=1}^k\varepsilon_{(\ell)} \]
+<aside class="anno">
+  <b class="anno-h">Por qué importa que los \(x_i\) estén fijos</b>
+  <p>Los vecinos se eligen mirando <b>sólo las \(x\)</b>. Si las \(x\) están fijas, <b>quiénes</b> son los vecinos no es aleatorio: lo único aleatorio son los \(\varepsilon\). Por eso la primera suma es una constante y toda la aleatoriedad queda en la segunda.</p>
+</aside>
+</div>
+<p><b>Esperanza</b> (sobre los conjuntos de entrenamiento \(\mathcal T\)):</p>
+<div class="step" tabindex="0" data-p="P8">
+\[ E_{\mathcal T}\big[\hat f_k(x_0)\big]=\frac1k\sum_{\ell=1}^k f(x_{(\ell)}) \]
+<aside class="anno">
+  <b class="anno-h">P8 — Esperanza de un promedio</b>
+  <p>Linealidad: la primera suma es constante y sale tal cual. En la segunda, \(E[\varepsilon_{(\ell)}]=0\) para cada \(\ell\). El estimador apunta al <b>promedio de \(f\) en los vecinos</b>, no a \(f(x_0)\): esa diferencia es el sesgo.</p>
+  <a class="anno-link" href="#P8">derivación →</a>
+</aside>
+</div>
+<p><b>Varianza:</b></p>
+<div class="step" tabindex="0" data-p="P8">
+\[ \operatorname{Var}_{\mathcal T}\big(\hat f_k(x_0)\big)=\operatorname{Var}\Big(\frac1k\sum_{\ell=1}^k\varepsilon_{(\ell)}\Big)=\frac{1}{k^2}\cdot k\sigma^2=\frac{\sigma^2}{k} \]
+<aside class="anno">
+  <b class="anno-h">P8 — Varianza de un promedio de independientes</b>
+  <p>La constante no aporta varianza. El \(1/k\) sale al cuadrado. Por independencia de los errores, la varianza de la suma es la suma de las varianzas (las covarianzas son 0): \(k\sigma^2\). Resultado: \(\sigma^2/k\), la varianza de un promedio de \(k\) términos.</p>
+  <a class="anno-link" href="#P8">derivación →</a>
+</aside>
+</div>
+<p><b>Error de predicción esperado</b> en \(x_0\), para una observación nueva \(Y_0=f(x_0)+\varepsilon_0\) independiente del entrenamiento:</p>
+<div class="step" tabindex="0" data-p="P9">
+\[
+\begin{aligned}
+\text{EPE}_k(x_0)&=E\big[(Y_0-\hat f_k(x_0))^2\mid X=x_0\big] \\
+&=\sigma^2+\operatorname{Bias}^2\big(\hat f_k(x_0)\big)+\operatorname{Var}_{\mathcal T}\big(\hat f_k(x_0)\big) \qquad (2.46)
+\end{aligned}
+\]
+<aside class="anno">
+  <b class="anno-h">P9 — Sumar y restar, dos veces</b>
+  <p>\(Y_0-\hat f=\underbrace{\varepsilon_0}_{\text{ruido nuevo}}+\underbrace{f(x_0)-E\hat f}_{\text{sesgo (constante)}}+\underbrace{E\hat f-\hat f}_{\text{media 0}}\).</p>
+  <p>Al elevar al cuadrado y tomar esperanza, los términos cruzados se anulan: \(\varepsilon_0\) es independiente de \(\hat f\) y tiene media 0, y \(E\hat f-\hat f\) tiene media 0 y multiplica a una constante. Quedan \(\sigma^2\), el sesgo² y la varianza.</p>
+  <a class="anno-link" href="#P9">derivación →</a>
+</aside>
+</div>
+<p>Reemplazando las dos cuentas anteriores:</p>
+<div class="card result">
+  <span class="tag">Descomposición para KNN</span>
+  \[ \boxed{\text{EPE}_k(x_0)=\underbrace{\sigma^2}_{\text{irreducible}}+\underbrace{\Big[f(x_0)-\frac1k\sum_{\ell=1}^k f(x_{(\ell)})\Big]^2}_{\text{sesgo}^2}+\underbrace{\frac{\sigma^2}{k}}_{\text{varianza}}} \qquad (2.47) \]
+</div>
+<ul>
+  <li><b>\(\sigma^2\), error irreducible:</b> la varianza del nuevo valor objetivo. Está fuera de nuestro control, aunque conociéramos la verdadera \(f(x_0)\).</li>
+  <li><b>Sesgo²:</b> probablemente <b>crece con \(k\)</b> si \(f\) es suave. Con \(k\) chico, los pocos vecinos tienen \(f(x_{(\ell)})\approx f(x_0)\). Al crecer \(k\) los vecinos están más lejos y puede pasar cualquier cosa.</li>
+  <li><b>Varianza:</b> la de un promedio, <b>decrece como \(1/k\)</b>.</li>
+</ul>
+<p>Así, al variar \(k\) hay un <b>balance sesgo–varianza</b>. En general, al aumentar la complejidad del modelo (en KNN: al <b>bajar</b> \(k\), es decir al subir \(\text{df}=N/k\)) la varianza tiende a crecer y el sesgo² a bajar. Por eso el error de test tiene forma de U mientras el de entrenamiento baja sin parar (figura 2.11; en el laboratorio se ve lo mismo).</p>
+
+<!-- ============================================================ -->
+<h2 id="s9">9. Maldición de la dimensionalidad (conexión con 2.5)</h2>
+<p>Con muchos datos parecería que siempre se puede encontrar un entorno bastante grande de observaciones cerca de cualquier \(x\) y promediarlas. Esa intuición <b>se rompe en dimensión alta</b>. Dos manifestaciones:</p>
+<h3>Los entornos dejan de ser locales</h3>
+<p>Tomemos entradas uniformes en el hipercubo unitario \([0,1]^p\) y un entorno hipercúbico alrededor de un punto que capture una fracción \(r\) de las observaciones. Como eso corresponde a una fracción \(r\) del volumen, la longitud esperada del lado es:</p>
+<div class="step" tabindex="0" data-p="P10">
+\[ e_p(r)=r^{1/p} \]
+<aside class="anno">
+  <b class="anno-h">P10 — Volumen de un cubo en p dimensiones</b>
+  <p>Un cubo de lado \(e\) en \(\mathbb R^p\) tiene volumen \(e^p\). Con datos uniformes, la fracción de datos que captura es su volumen. Pedir \(e^p=r\) da \(e=r^{1/p}\).</p>
+  <p>Ejemplo: \(e_{10}(0.01)=0.01^{0.1}=10^{-0.2}\approx 0.63\).</p>
+  <a class="anno-link" href="#P10">derivación →</a>
+</aside>
+</div>
+<table>
+  <tr><th>Fracción de datos \(r\)</th><th>\(p=1\)</th><th>\(p=2\)</th><th>\(p=3\)</th><th>\(p=10\)</th></tr>
+  <tr><td>1 %</td><td>0,01</td><td>0,10</td><td>0,22</td><td><b>0,63</b></td></tr>
+  <tr><td>10 %</td><td>0,10</td><td>0,32</td><td>0,46</td><td><b>0,79</b></td></tr>
+</table>
+<p>En 10 dimensiones, para capturar el 1 % o el 10 % de los datos hay que cubrir el <b>63 % o el 80 % del rango de cada variable</b>. Esos entornos ya no son "locales". Achicar \(r\) tampoco ayuda mucho: cuantas menos observaciones se promedian, mayor es la varianza.</p>
+<figure>
+<svg id="curseSvg" viewBox="0 0 420 260" role="img" aria-label="Lado del cubo necesario en función de la fracción de datos, para varias dimensiones"></svg>
+<figcaption>\(e_p(r)=r^{1/p}\): lado del cubo necesario para capturar una fracción \(r\) de los datos (como el panel derecho de la figura 2.6).</figcaption>
+</figure>
+<h3>Todos los puntos quedan cerca del borde</h3>
+<p>Con \(N\) puntos uniformes en la bola unitaria de \(\mathbb R^p\), la <b>mediana de la distancia</b> del origen al punto más cercano es:</p>
+<div class="step" tabindex="0" data-p="P10">
+\[ d(p,N)=\Big(1-\left(\tfrac12\right)^{1/N}\Big)^{1/p} \qquad (2.24) \]
+<aside class="anno">
+  <b class="anno-h">P10 — Probabilidad de que nadie caiga cerca</b>
+  <p>Un punto uniforme en la bola cae a distancia \(\le r\) del origen con probabilidad \(r^p\) (cociente de volúmenes). Que los \(N\) puntos independientes caigan todos más lejos tiene probabilidad \((1-r^p)^N\). La mediana es el \(r\) que hace eso igual a \(\tfrac12\). Despejando sale la fórmula.</p>
+  <a class="anno-link" href="#P10">derivación →</a>
+</aside>
+</div>
+<p>Para \(N=500\) y \(p=10\), \(d(10,500)\approx 0.52\): <b>más de la mitad del camino hasta el borde</b>. La mayoría de los puntos están más cerca del borde que de cualquier otro dato, y predecir cerca del borde es extrapolar.</p>
+<p>Consecuencia general: para estimar funciones de muchas variables con la misma precisión que en dimensión baja, <b>el tamaño de la muestra tendría que crecer exponencialmente</b> con \(p\). Los modelos con estructura (lineal, aditivo, etc.) esquivan el problema a cambio de supuestos.</p>
+
+<!-- ============================================================ -->
+<h2 id="s10">10. Resumen: OLS vs. KNN</h2>
+<table>
+  <tr><th></th><th>Mínimos cuadrados</th><th>k vecinos más cercanos</th></tr>
+  <tr><td>Predicción</td><td>\(\hat y(x)=x^T\hat\beta\)</td><td>\(\hat y(x)=\frac1k\sum_{N_k(x)}y_i\)</td></tr>
+  <tr><td>Supuesto</td><td>\(f\) globalmente lineal</td><td>\(f\) localmente constante</td></tr>
+  <tr><td>Parámetros / df</td><td>\(p\) (= \(\operatorname{tr}\mH\))</td><td>1 hiperparámetro \(k\); \(\text{df}=N/k\) (= \(\operatorname{tr}\mS\))</td></tr>
+  <tr><td>Frontera (clasificación)</td><td>Lineal, suave</td><td>Irregular; con \(k=1\), Voronoi</td></tr>
+  <tr><td>Sesgo / varianza</td><td>Sesgo potencialmente alto, varianza baja</td><td>Sesgo bajo, varianza alta (regulable con \(k\))</td></tr>
+  <tr><td>Costo</td><td>Ajustar \(O(Np^2)\); predecir \(O(p)\)</td><td>Ajustar: nada; predecir \(O(Np)\) por punto</td></tr>
+  <tr><td>Mejor en</td><td>Escenario 1 (normales); dimensión alta</td><td>Escenario 2 (mezclas); dimensión baja con muchos datos</td></tr>
+  <tr><td>Qué aproxima</td><td colspan="2">Ambos aproximan \(E(Y\mid X=x)\) con promedios; difieren en los supuestos sobre el modelo</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="herramientas">Caja de herramientas</h2>
+<p>Referencia completa: cada herramienta está desplegable con su derivación, y a la derecha se indica en qué secciones se usa. Durante la lectura alcanzan las anotaciones de cada paso.</p>
+<div class="toolbar">
+  <button type="button" id="openAll">Desplegar todas</button>
+  <button type="button" id="closeAll">Plegar todas</button>
+</div>
+
+<details id="P1">
+<summary><span class="pid">P1</span> Distancia euclídea: orden, distancia a sí mismo y escala <span class="used">§2, §4</span></summary>
+<div class="body">
+\[ d(x,z)=\|x-z\|=\sqrt{(x-z)^T(x-z)}=\sqrt{\textstyle\sum_{j=1}^p (x_j-z_j)^2} \]
+<p><b>Ordenar sin raíz.</b> Como \(t\mapsto\sqrt t\) es creciente en \(t\ge0\), \(\|x-x_i\|\le\|x-x_j\|\iff\|x-x_i\|^2\le\|x-x_j\|^2\). Los vecinos son los mismos y se ahorra la raíz. En código conviene la identidad \(\|a-b\|^2=\|a\|^2-2a^Tb+\|b\|^2\), que vale porque \((a-b)^T(a-b)=a^Ta-a^Tb-b^Ta+b^Tb\) y \(a^Tb=b^Ta\).</p>
+<p><b>Distancia a sí mismo.</b> \(d(x_i,x_i)=0\le d(x_i,x_j)\) para todo \(j\), así que \(x_i\in N_k(x_i)\) para cualquier \(k\ge1\). Esto explica que el error de entrenamiento de 1-NN sea 0 (§4) y que \(S_{ii}=1/k\) (§5).</p>
+<p><b>Escala.</b> Si se multiplica la variable \(j\) por \(c\), su término pasa a ser \(c^2(x_j-z_j)^2\): una variable en unidades grandes domina la suma. Al estandarizar, \(\tilde x_j=(x_j-\bar x_j)/s_j\), todas las variables pesan lo mismo. La media y el desvío se calculan en el entrenamiento y se aplican igual al test.</p>
+</div>
+</details>
+
+<details id="P2">
+<summary><span class="pid">P2</span> Indicadoras: el promedio de 0/1 es una proporción y estima una probabilidad <span class="used">§3, §7</span></summary>
+<div class="body">
+<p>\(I(A)\) vale 1 si \(A\) ocurre y 0 si no. Entonces \(\sum_i I(A_i)\) <b>cuenta</b> cuántas veces ocurre, y \(\frac1k\sum_i I(A_i)\) es la <b>proporción</b>.</p>
+<p><b>Esperanza:</b> \(E[I(A)]=1\cdot\Pr(A)+0\cdot\Pr(A^c)=\Pr(A)\). Así, una proporción muestral es el promedio de variables cuya esperanza es una probabilidad: estima esa probabilidad (es el mismo razonamiento que "promedio estima esperanza").</p>
+<p><b>Con dos clases</b> codificadas \(y_i=I(g_i=\text{ORANGE})\), el ajuste (2.8) es justamente la proporción de ORANGE en el entorno.</p>
+</div>
+</details>
+
+<details id="P3">
+<summary><span class="pid">P3</span> Mediatriz y celdas de Voronoi: por qué la frontera de 1-NN es poligonal <span class="used">§4</span></summary>
+<div class="body">
+<p><b>Puntos equidistantes de \(a\) y \(b\).</b> Igualando los cuadrados de las distancias:</p>
+\[ \|x-a\|^2=\|x-b\|^2 \iff x^Tx-2a^Tx+a^Ta=x^Tx-2b^Tx+b^Tb \iff 2(b-a)^Tx=\|b\|^2-\|a\|^2 \]
+<p>El término \(x^Tx\) se cancela y queda una ecuación <b>lineal</b> en \(x\): un hiperplano (en el plano, una recta). Es perpendicular a \(b-a\) y pasa por el punto medio \(\tfrac{a+b}{2}\) (reemplazando se verifica: \(2(b-a)^T\tfrac{a+b}2=\|b\|^2-\|a\|^2\)). Es la <b>mediatriz</b>.</p>
+<p><b>Celda de Voronoi.</b> \(V_i=\bigcap_{j\ne i}\{x:\|x-x_i\|\le\|x-x_j\|\}\) es una intersección de semiplanos, así que es un polígono convexo (posiblemente no acotado). La frontera de 1-NN es la unión de las aristas entre celdas de puntos de <b>distinta clase</b>: tramos rectos.</p>
+</div>
+</details>
+
+<details id="P4">
+<summary><span class="pid">P4</span> Traza: definición, linealidad y propiedad cíclica <span class="used">§5</span></summary>
+<div class="body">
+<p><b>Definición.</b> Para \(\mA\) cuadrada, \(\operatorname{tr}(\mA)=\sum_i A_{ii}\). <b>Linealidad:</b> \(\operatorname{tr}(\mA+\mB)=\operatorname{tr}\mA+\operatorname{tr}\mB\) y \(\operatorname{tr}(c\mA)=c\operatorname{tr}\mA\) (se suma la diagonal término a término).</p>
+<p><b>Cíclica.</b> Si \(\mA\) es \(m\times n\) y \(\mB\) es \(n\times m\), entonces \(\mA\mB\) (\(m\times m\)) y \(\mB\mA\) (\(n\times n\)) tienen la misma traza:</p>
+\[ \operatorname{tr}(\mA\mB)=\sum_{i=1}^m(\mA\mB)_{ii}=\sum_{i=1}^m\sum_{j=1}^n A_{ij}B_{ji}=\sum_{j=1}^n\sum_{i=1}^m B_{ji}A_{ij}=\sum_{j=1}^n(\mB\mA)_{jj}=\operatorname{tr}(\mB\mA) \]
+<p><b>Uso en OLS.</b> Con \(\mA=\mX\) y \(\mB=(\mX^T\mX)^{-1}\mX^T\): \(\operatorname{tr}(\mH)=\operatorname{tr}\big((\mX^T\mX)^{-1}\mX^T\mX\big)=\operatorname{tr}(\mI_p)=p\).</p>
+<p><b>Uso en KNN.</b> \(\operatorname{tr}(\mS)=\sum_i S_{ii}=N\cdot\tfrac1k\), porque cada \(x_i\) es vecino de sí mismo (P1).</p>
+<p class="small">Por qué la traza mide "grados de libertad": en el cap. 7 se define \(\text{df}(\hat\vy)=\frac1{\sigma^2}\sum_i\operatorname{Cov}(\hat y_i,y_i)\). Si \(\hat\vy=\mS\vy\) con \(\operatorname{Var}(\vy)=\sigma^2\mI\), entonces \(\operatorname{Cov}(\hat y_i,y_i)=S_{ii}\sigma^2\), y queda \(\text{df}=\operatorname{tr}(\mS)\). Mide cuánto "se copia" cada \(y_i\) en su propio ajuste.</p>
+</div>
+</details>
+
+<details id="P5">
+<summary><span class="pid">P5</span> La media condicional minimiza el error cuadrático esperado <span class="used">§7</span></summary>
+<div class="body">
+<p><b>Minimizar punto a punto.</b> Por la ley de esperanza total, \(\text{EPE}(f)=E_X\big[\,g(X,f(X))\,\big]\) con \(g(x,c)=E\big[(Y-c)^2\mid X=x\big]\ge0\). Si para cada \(x\) se elige \(f(x)=\operatorname{argmin}_c\,g(x,c)\), entonces \(g(x,f(x))\le g(x,\tilde f(x))\) para cualquier otra \(\tilde f\) y cualquier \(x\). Al promediar se conserva la desigualdad.</p>
+<p><b>El minimizador.</b> Expandiendo el cuadrado y usando linealidad de la esperanza condicional:</p>
+\[ g(x,c)=E[Y^2\mid x]-2c\,E[Y\mid x]+c^2,\qquad \frac{\partial g}{\partial c}=-2E[Y\mid x]+2c=0\ \Rightarrow\ c^*=E[Y\mid X=x] \]
+<p>La segunda derivada es \(2>0\): es un mínimo. Otra forma, sin derivar: \(g(x,c)=\operatorname{Var}(Y\mid x)+\big(E[Y\mid x]-c\big)^2\) (P9 con \(Z=Y\mid x\)), que se minimiza haciendo cero el segundo término.</p>
+<p class="small">Con pérdida absoluta \(E|Y-f(X)|\), el minimizador es la <b>mediana</b> condicional (2.18), más robusta.</p>
+</div>
+</details>
+
+<details id="P6">
+<summary><span class="pid">P6</span> Si \(Y\in\{0,1\}\), entonces \(E(Y\mid X=x)=\Pr(Y=1\mid X=x)\) <span class="used">§1, §7</span></summary>
+<div class="body">
+\[ E(Y\mid X=x)=1\cdot\Pr(Y=1\mid X=x)+0\cdot\Pr(Y=0\mid X=x)=\Pr(Y=1\mid X=x) \]
+<p>Es P2 condicionada. <b>Consecuencia:</b> la función de regresión de la \(Y\) codificada <b>es</b> la probabilidad condicional de la clase 1. Clasificar como 1 cuando \(E(Y\mid x)>0.5\) es elegir la clase más probable, que es el clasificador de Bayes con dos clases. Con \(K\) clases: \(E(Y_k\mid X)=\Pr(G=G_k\mid X)\) para cada indicadora \(Y_k\).</p>
+<p class="small">Advertencia (ESL): con regresión <i>lineal</i>, \(\hat f(x)\) puede salir negativa o mayor que 1, lo que la hace sospechosa como estimación de una probabilidad. KNN no tiene ese problema: una proporción siempre está en \([0,1]\).</p>
+</div>
+</details>
+
+<details id="P7">
+<summary><span class="pid">P7</span> Clasificador de Bayes: con pérdida 0–1, elegir la clase más probable <span class="used">§7</span></summary>
+<div class="body">
+<p>Con una matriz de pérdidas \(L(G_k,g)\) (costo de decir \(g\) cuando la verdad es \(G_k\)), \(\text{EPE}=E_X\sum_{k=1}^K L(G_k,\hat G(X))\Pr(G_k\mid X)\). Minimizando punto a punto, como en P5:</p>
+\[ \hat G(x)=\underset{g}{\operatorname{argmin}}\sum_{k=1}^K L(G_k,g)\Pr(G_k\mid X=x) \]
+<p><b>Pérdida 0–1:</b> \(L(G_k,g)=0\) si \(G_k=g\) y \(1\) si no. La suma sólo conserva los \(k\) con \(G_k\ne g\):</p>
+\[ \sum_{k:\,G_k\ne g}\Pr(G_k\mid x)=1-\Pr(g\mid x) \quad\Longrightarrow\quad \hat G(x)=\underset{g}{\operatorname{argmax}}\ \Pr(g\mid X=x) \]
+<p>Se usa que las probabilidades condicionales de todas las clases suman 1. La tasa de error de esta regla es la <b>tasa de Bayes</b>: el mínimo error posible, que sólo se puede calcular si se conoce la distribución, como en la simulación.</p>
+</div>
+</details>
+
+<details id="P8">
+<summary><span class="pid">P8</span> Esperanza y varianza de un promedio <span class="used">§8</span></summary>
+<div class="body">
+<p>Sea \(\bar Z=\frac1k\sum_{\ell=1}^k Z_\ell\).</p>
+<p><b>Esperanza</b> (siempre, por linealidad): \(E[\bar Z]=\frac1k\sum_\ell E[Z_\ell]\). Si se suma una constante \(a\): \(E[a+\bar Z]=a+E[\bar Z]\).</p>
+<p><b>Varianza.</b> En general:</p>
+\[ \operatorname{Var}\Big(\sum_\ell Z_\ell\Big)=\sum_\ell\operatorname{Var}(Z_\ell)+\sum_{\ell\ne m}\operatorname{Cov}(Z_\ell,Z_m) \]
+<p>Si los \(Z_\ell\) son independientes (alcanza con que no estén correlacionados), las covarianzas valen 0. Si además todos tienen varianza \(\sigma^2\): \(\operatorname{Var}(\sum_\ell Z_\ell)=k\sigma^2\). Como \(\operatorname{Var}(cZ)=c^2\operatorname{Var}(Z)\) y una constante no aporta varianza:</p>
+\[ \operatorname{Var}(a+\bar Z)=\frac{1}{k^2}\,k\sigma^2=\frac{\sigma^2}{k} \]
+<p>En KNN, \(a=\frac1k\sum_\ell f(x_{(\ell)})\) (fijo si las \(x\) son fijas) y \(Z_\ell=\varepsilon_{(\ell)}\).</p>
+</div>
+</details>
+
+<details id="P9">
+<summary><span class="pid">P9</span> Descomposición sesgo–varianza ("sumar y restar") <span class="used">§8</span></summary>
+<div class="body">
+<p><b>Lema.</b> Para una variable aleatoria \(Z\) y una constante \(a\): \(E[(Z-a)^2]=\operatorname{Var}(Z)+(E Z-a)^2\).</p>
+<p><b>Prueba.</b> Sumar y restar \(EZ\):</p>
+\[ E[(Z-EZ+EZ-a)^2]=E[(Z-EZ)^2]+2(EZ-a)\underbrace{E[Z-EZ]}_{0}+(EZ-a)^2 \]
+<p><b>Aplicado a la predicción.</b> Con \(Y_0=f(x_0)+\varepsilon_0\), \(\varepsilon_0\) independiente de \(\hat f=\hat f_k(x_0)\) y con \(E\varepsilon_0=0\):</p>
+\[ E[(Y_0-\hat f)^2]=E[\varepsilon_0^2]+2E[\varepsilon_0]\,E[f(x_0)-\hat f]+E[(f(x_0)-\hat f)^2]=\sigma^2+E[(\hat f-f(x_0))^2] \]
+<p>(el término cruzado se factoriza por independencia y vale 0 porque \(E\varepsilon_0=0\)). Al último término se le aplica el lema con \(Z=\hat f\) y \(a=f(x_0)\):</p>
+\[ E[(Y_0-\hat f)^2]=\sigma^2+\underbrace{\big(E\hat f-f(x_0)\big)^2}_{\text{sesgo}^2}+\underbrace{\operatorname{Var}(\hat f)}_{\text{varianza}} \]
+<p class="small">Qué supuesto mata cada término cruzado: el primero, la independencia del ruido nuevo y \(E\varepsilon_0=0\); el segundo, que \(E[\hat f-E\hat f]=0\) por definición.</p>
+</div>
+</details>
+
+<details id="P10">
+<summary><span class="pid">P10</span> Volúmenes en p dimensiones: \(e_p(r)=r^{1/p}\) y \(d(p,N)\) <span class="used">§9</span></summary>
+<div class="body">
+<p><b>Cubo.</b> Un cubo de lado \(e\) en \(\mathbb R^p\) tiene volumen \(e^p\) (el producto de los \(p\) lados). Con \(X\) uniforme en \([0,1]^p\), \(\Pr(X\in A)=\operatorname{vol}(A)\). Pedir que el cubo capture una fracción \(r\): \(e^p=r\Rightarrow e=r^{1/p}\). Cuando \(p\to\infty\), \(r^{1/p}=e^{(\ln r)/p}\to e^0=1\) para cualquier \(r\) fijo: el "entorno" termina cubriendo todo el rango.</p>
+<p><b>Bola.</b> El volumen de la bola de radio \(r\) en \(\mathbb R^p\) es \(c_p r^p\) (\(c_p\) es una constante). Para \(X\) uniforme en la bola unitaria, \(\Pr(\|X\|\le r)=c_pr^p/c_p=r^p\). Con \(N\) puntos independientes:</p>
+\[ \Pr(\text{todos a distancia}>r)=(1-r^p)^N \]
+<p>La distancia al más cercano supera \(r\) exactamente cuando todos están más lejos que \(r\). La mediana \(d\) cumple \((1-d^p)^N=\tfrac12\Rightarrow 1-d^p=\left(\tfrac12\right)^{1/N}\Rightarrow d=\big(1-\left(\tfrac12\right)^{1/N}\big)^{1/p}\).</p>
+<p><b>Cuenta para \(p=10\), \(N=500\):</b> \(\left(\tfrac12\right)^{1/500}=e^{-\ln 2/500}\approx 0.998615\), así que \(1-0.998615=0.001385\) y \(0.001385^{0.1}=e^{(\ln 0.001385)/10}\approx e^{-0.658}\approx 0.52\).</p>
+</div>
+</details>
+
+<details id="P11">
+<summary><span class="pid">P11</span> Suavizadores lineales: OLS y KNN como \(\hat f(x_0)=\sum_i \ell_i(x_0)\,y_i\) <span class="used">§5 · Ej. 2.7</span></summary>
+<div class="body">
+<p>Un estimador es un <b>suavizador lineal</b> si \(\hat f(x_0)=\sum_{i=1}^N \ell_i(x_0;\mathcal X)\,y_i\), con pesos que dependen de las \(x\) pero <b>no de las \(y\)</b>.</p>
+<p><b>KNN:</b> \(\ell_i(x_0)=\tfrac1k\) si \(x_i\in N_k(x_0)\) y \(0\) si no. Los pesos son no negativos y suman 1: es un promedio local.</p>
+<p><b>OLS:</b> \(\hat f(x_0)=x_0^T\hat\beta=x_0^T(\mX^T\mX)^{-1}\mX^T\vy=\sum_i\big[x_0^T(\mX^T\mX)^{-1}x_i\big]y_i\), porque la columna \(i\) de \(\mX^T\) es \(x_i\). Entonces \(\ell_i(x_0)=x_0^T(\mX^T\mX)^{-1}x_i\). Estos pesos pueden ser negativos y, en general, <b>todos</b> los puntos influyen, incluso los lejanos: es un método global.</p>
+<p>Evaluando en los puntos de entrenamiento se obtiene \(\hat\vy=\mS\vy\) con \(S_{ij}=\ell_j(x_i)\). En OLS, \(\mS=\mH\).</p>
+</div>
+</details>
+
+<!-- ============================================================ -->
+<h2 id="practica">Para la práctica</h2>
+<h3>Receta</h3>
+<ol>
+  <li><b>Estandarizar</b> las variables con la media y el desvío del entrenamiento (P1).</li>
+  <li>Para cada punto a predecir: distancias a todo el entrenamiento → los \(k\) más cercanos → promedio (regresión) o voto (clasificación).</li>
+  <li>Con dos clases, usar \(k\) <b>impar</b> para evitar empates.</li>
+  <li><b>Elegir \(k\) con validación cruzada</b> o con un conjunto de validación, nunca con el error de entrenamiento (que favorece siempre a \(k=1\)).</li>
+  <li>Comparar contra una referencia simple (regresión lineal o logística) y, si se puede simular, contra la tasa de Bayes.</li>
+</ol>
+
+<p class="small">Código no ejecutado en esta máquina (no hay Python instalado acá); usa sólo NumPy y scikit-learn, que están en <code>pyproject.toml</code>. La lógica es la misma que la del laboratorio, que sí está probada.</p>
+<pre><code>import numpy as np
+
+# ---------- KNN desde cero ----------
+def knn_predict(X_train, y_train, X_new, k):
+    """Regresión KNN (2.8): promedio de las y de los k vecinos más cercanos."""
+    # distancias al cuadrado (n_new, N) con ||a-b||^2 = ||a||^2 - 2 a·b + ||b||^2
+    d2 = (np.sum(X_new**2, axis=1)[:, None]
+          - 2 * X_new @ X_train.T
+          + np.sum(X_train**2, axis=1)[None, :])
+    idx = np.argpartition(d2, kth=k - 1, axis=1)[:, :k]   # los k más cercanos (sin ordenar)
+    return y_train[idx].mean(axis=1)
+
+def knn_classify(X_train, y01_train, X_new, k):
+    """Clasificación 0/1: proporción de unos > 0.5  <=>  voto por mayoría."""
+    return (knn_predict(X_train, y01_train, X_new, k) > 0.5).astype(int)
+
+# ---------- datos simulados como en ESL 2.3.3 ----------
+rng = np.random.default_rng(1)
+m_blue   = rng.multivariate_normal([1, 0], np.eye(2), size=10)
+m_orange = rng.multivariate_normal([0, 1], np.eye(2), size=10)
+
+def sample(means, n):
+    centers = means[rng.integers(0, 10, size=n)]          # elegir una media con prob. 1/10
+    return centers + rng.normal(scale=np.sqrt(1/5), size=(n, 2))   # N(m_k, I/5)
+
+X_train = np.vstack([sample(m_blue, 100), sample(m_orange, 100)])
+y_train = np.r_[np.zeros(100), np.ones(100)]               # BLUE = 0, ORANGE = 1
+X_test  = np.vstack([sample(m_blue, 5000), sample(m_orange, 5000)])
+y_test  = np.r_[np.zeros(5000), np.ones(5000)]
+
+# ---------- figura 2.4: error vs k ----------
+N = len(y_train)
+for k in [1, 3, 5, 7, 11, 21, 31, 45, 69, 101, 151]:
+    err_tr = np.mean(knn_classify(X_train, y_train, X_train, k) != y_train)
+    err_te = np.mean(knn_classify(X_train, y_train, X_test,  k) != y_test)
+    print(f"k={k:3d}  df={N/k:6.1f}  train={err_tr:.3f}  test={err_te:.3f}")
+
+# ---------- referencia: regresión lineal sobre 0/1 (figura 2.1) ----------
+X1 = np.column_stack([np.ones(N), X_train])
+beta = np.linalg.lstsq(X1, y_train, rcond=None)[0]
+pred_lin = (np.column_stack([np.ones(len(X_test)), X_test]) @ beta > 0.5)
+print("lineal test:", np.mean(pred_lin != y_test))
+
+# ---------- piso: clasificador de Bayes (figura 2.5) ----------
+def class_density(X, means):            # mezcla de 10 N(m_k, I/5); constantes comunes omitidas
+    d2 = ((X[:, None, :] - means[None, :, :])**2).sum(axis=2)
+    return np.exp(-d2 / (2 * 0.2)).mean(axis=1)
+pred_bayes = class_density(X_test, m_orange) > class_density(X_test, m_blue)
+print("tasa de Bayes (test):", np.mean(pred_bayes != y_test))
+
+# ---------- df = tr(S) = N/k ----------
+k = 15
+S = np.zeros((N, N))
+for i in range(N):
+    d2_i = np.sum((X_train - X_train[i])**2, axis=1)
+    S[i, np.argsort(d2_i)[:k]] = 1 / k
+print("tr(S) =", np.trace(S), " N/k =", N / k)
+assert np.allclose(S @ y_train, knn_predict(X_train, y_train, X_train, k))</code></pre>
+
+<h4>Con scikit-learn y validación cruzada</h4>
+<pre><code>from sklearn.neighbors import KNeighborsClassifier
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.model_selection import GridSearchCV
+
+# Mismo resultado que knn_classify (salvo empates en distancia)
+clf = KNeighborsClassifier(n_neighbors=15).fit(X_train, y_train)
+print(np.mean(clf.predict(X_test) == knn_classify(X_train, y_train, X_test, 15)))
+
+# Elegir k por validación cruzada, estandarizando DENTRO de cada fold
+pipe = make_pipeline(StandardScaler(), KNeighborsClassifier())
+grid = GridSearchCV(pipe, {"kneighborsclassifier__n_neighbors": list(range(1, 100, 2))}, cv=10)
+grid.fit(X_train, y_train)
+print(grid.best_params_, 1 - grid.score(X_test, y_test))   # k elegido y error de test</code></pre>
+
+<div class="card warn">
+  <span class="tag">Trampas frecuentes</span>
+  <ul>
+    <li><b>No estandarizar:</b> la variable con números más grandes decide sola quiénes son los vecinos.</li>
+    <li><b>Estandarizar con todo el dataset</b> antes de separar train/test (o antes de la CV): se filtra información del test. Por eso se usa <code>Pipeline</code>.</li>
+    <li><b>Elegir \(k\) mirando el error de entrenamiento:</b> siempre sale \(k=1\).</li>
+    <li><b>\(k\) muy grande con clases desbalanceadas:</b> con \(k=N\) se predice siempre la clase mayoritaria.</li>
+    <li><b>Dimensión alta o variables irrelevantes:</b> agregan ruido a la distancia y los vecinos dejan de ser informativos (§9).</li>
+    <li><b>Memoria:</b> la matriz de distancias de <code>knn_predict</code> es <code>n_new × N</code>. Para conjuntos grandes, predecir por lotes.</li>
+  </ul>
+</div>
+
+<h3>Para hacer en frío (autoevaluación)</h3>
+<ol>
+  <li>Mostrar que, con la codificación 0/1, \(\hat Y(x)>0.5\) equivale a votar por mayoría. ¿Qué pasa con \(k\) par?</li>
+  <li>Probar que el error de entrenamiento de 1-NN es 0. ¿En qué caso falla?</li>
+  <li>Escribir la matriz \(\mS\) de KNN y probar que \(\operatorname{tr}(\mS)=N/k\). Probar que \(\operatorname{tr}(\mH)=p\) para OLS.</li>
+  <li>Derivar \(\text{EPE}_k(x_0)=\sigma^2+\text{sesgo}^2+\sigma^2/k\), diciendo qué supuesto anula cada término cruzado y dónde se usa que los \(x_i\) son fijos.</li>
+  <li>Mostrar que \(\operatorname{argmin}_c E[(Y-c)^2\mid X=x]=E[Y\mid X=x]\) y que, con pérdida 0–1, Bayes elige \(\operatorname{argmax}_g\Pr(g\mid x)\).</li>
+  <li>Derivar \(e_p(r)=r^{1/p}\) y calcular \(e_{10}(0.1)\). Derivar \(d(p,N)\).</li>
+  <li>(Ej. 2.7a) Escribir KNN y OLS como \(\hat f(x_0)=\sum_i\ell_i(x_0)y_i\), dando los pesos explícitos.</li>
+  <li>Explicar con la frontera de Voronoi por qué la frontera de 1-NN está formada por segmentos de recta.</li>
+</ol>
+
+</main>
+
+<script>
+// ===== Laboratorio KNN: simulación de ESL 2.3 (figuras 2.1–2.5) =====
+(function () {
+  "use strict";
+  var NT_CLASS = 100, NTE_CLASS = 2500, SD = Math.sqrt(1 / 5);
+  var XMIN = -2.7, XMAX = 4.2, YMIN = -2.2, YMAX = 3.0;
+  var COLS = 130, ROWS = 98;
+
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  // ---------- núcleo (sin DOM) ----------
+  function build(seed) {
+    var rand = mulberry32(seed);
+    function randn() {
+      var u = 0; while (u === 0) u = rand();
+      return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * rand());
+    }
+    function means(cx, cy) { var m = []; for (var i = 0; i < 10; i++) m.push([cx + randn(), cy + randn()]); return m; }
+    var mb = means(1, 0), mo = means(0, 1);          // BLUE ~ N((1,0),I), ORANGE ~ N((0,1),I)
+    function sample(ms, n, X, Y, L, lab, off) {
+      for (var i = 0; i < n; i++) {
+        var m = ms[Math.floor(rand() * 10)];
+        X[off + i] = m[0] + SD * randn(); Y[off + i] = m[1] + SD * randn(); L[off + i] = lab;
+      }
+    }
+    var NT = 2 * NT_CLASS, NTE = 2 * NTE_CLASS;
+    var tx = new Float64Array(NT), ty = new Float64Array(NT), tl = new Uint8Array(NT);
+    sample(mb, NT_CLASS, tx, ty, tl, 0, 0); sample(mo, NT_CLASS, tx, ty, tl, 1, NT_CLASS);
+    var ex = new Float64Array(NTE), ey = new Float64Array(NTE), el = new Uint8Array(NTE);
+    sample(mb, NTE_CLASS, ex, ey, el, 0, 0); sample(mo, NTE_CLASS, ex, ey, el, 1, NTE_CLASS);
+
+    // Para cada punto de consulta: cum[q*NT + j] = cantidad de ORANGE entre sus j+1 vecinos más cercanos.
+    var keys = new Float64Array(NT);
+    function cumCounts(qx, qy, nq) {
+      var cum = new Uint8Array(nq * NT);
+      for (var q = 0; q < nq; q++) {
+        for (var i = 0; i < NT; i++) {
+          var dx = qx[q] - tx[i], dy = qy[q] - ty[i];
+          keys[i] = Math.floor((dx * dx + dy * dy) * 1e6) * 256 + i;   // distancia² e índice en un solo número
+        }
+        keys.sort();
+        var c = 0, base = q * NT;
+        for (var j = 0; j < NT; j++) { c += tl[keys[j] % 256]; cum[base + j] = c; }
+      }
+      return cum;
+    }
+    var gx = new Float64Array(COLS * ROWS), gy = new Float64Array(COLS * ROWS);
+    for (var r = 0; r < ROWS; r++) for (var c = 0; c < COLS; c++) {
+      gx[r * COLS + c] = XMIN + (c + 0.5) * (XMAX - XMIN) / COLS;
+      gy[r * COLS + c] = YMAX - (r + 0.5) * (YMAX - YMIN) / ROWS;
+    }
+    var cumTrain = cumCounts(tx, ty, NT), cumTest = cumCounts(ex, ey, NTE), cumGrid = cumCounts(gx, gy, COLS * ROWS);
+
+    // Errores de KNN para todos los k impares (regla: ORANGE si proporción > 0.5)
+    var ks = [], errTr = [], errTe = [];
+    for (var k = 1; k < NT; k += 2) {
+      var e1 = 0, e2 = 0;
+      for (var i = 0; i < NT; i++) e1 += ((2 * cumTrain[i * NT + k - 1] > k) ? 1 : 0) !== tl[i] ? 1 : 0;
+      for (var i2 = 0; i2 < NTE; i2++) e2 += ((2 * cumTest[i2 * NT + k - 1] > k) ? 1 : 0) !== el[i2] ? 1 : 0;
+      ks.push(k); errTr.push(e1 / NT); errTe.push(e2 / NTE);
+    }
+
+    // Regresión lineal sobre la respuesta 0/1: ecuaciones normales 3x3
+    var A = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], b = [0, 0, 0];
+    for (var i3 = 0; i3 < NT; i3++) {
+      var row = [1, tx[i3], ty[i3]];
+      for (var p = 0; p < 3; p++) { b[p] += row[p] * tl[i3]; for (var s = 0; s < 3; s++) A[p][s] += row[p] * row[s]; }
+    }
+    var beta = solve3(A, b);
+    function linClass(x, y) { return beta[0] + beta[1] * x + beta[2] * y > 0.5 ? 1 : 0; }
+    function bayesClass(x, y) {          // mezcla de 10 normales N(m, I/5) por clase, priors iguales
+      var sb = 0, so = 0;
+      for (var i = 0; i < 10; i++) {
+        var dbx = x - mb[i][0], dby = y - mb[i][1], dox = x - mo[i][0], doy = y - mo[i][1];
+        sb += Math.exp(-(dbx * dbx + dby * dby) / 0.4); so += Math.exp(-(dox * dox + doy * doy) / 0.4);
+      }
+      return so > sb ? 1 : 0;
+    }
+    function errOf(fn, X, Y, L) { var e = 0; for (var i = 0; i < L.length; i++) e += fn(X[i], Y[i]) !== L[i] ? 1 : 0; return e / L.length; }
+    var lin = { tr: errOf(linClass, tx, ty, tl), te: errOf(linClass, ex, ey, el) };
+    var bayes = { tr: errOf(bayesClass, tx, ty, tl), te: errOf(bayesClass, ex, ey, el) };
+    var gridBayes = new Uint8Array(COLS * ROWS), gridLin = new Uint8Array(COLS * ROWS);
+    for (var g = 0; g < COLS * ROWS; g++) { gridBayes[g] = bayesClass(gx[g], gy[g]); gridLin[g] = linClass(gx[g], gy[g]); }
+
+    return { NT: NT, tx: tx, ty: ty, tl: tl, mb: mb, mo: mo, ks: ks, errTr: errTr, errTe: errTe,
+             beta: beta, lin: lin, bayes: bayes, cumGrid: cumGrid, gridBayes: gridBayes, gridLin: gridLin };
+  }
+
+  function solve3(A, b) {   // eliminación gaussiana con pivoteo parcial
+    var M = A.map(function (r, i) { return r.concat([b[i]]); });
+    for (var c = 0; c < 3; c++) {
+      var piv = c;
+      for (var r = c + 1; r < 3; r++) if (Math.abs(M[r][c]) > Math.abs(M[piv][c])) piv = r;
+      var tmp = M[c]; M[c] = M[piv]; M[piv] = tmp;
+      for (var r2 = c + 1; r2 < 3; r2++) { var f = M[r2][c] / M[c][c]; for (var s = c; s < 4; s++) M[r2][s] -= f * M[c][s]; }
+    }
+    var x = [0, 0, 0];
+    for (var i = 2; i >= 0; i--) { var acc = M[i][3]; for (var j = i + 1; j < 3; j++) acc -= M[i][j] * x[j]; x[i] = acc / M[i][i]; }
+    return x;
+  }
+
+  if (typeof document === "undefined") { module.exports = { build: build }; return; }
+
+  // ---------- interfaz ----------
+  function init() {
+    var map = document.getElementById("knnMap"), chart = document.getElementById("knnChart");
+    if (!map || !chart) return;
+    var ctx = map.getContext("2d"), cctx = chart.getContext("2d");
+    var off = document.createElement("canvas"); off.width = COLS; off.height = ROWS;
+    var octx = off.getContext("2d");
+    var slider = document.getElementById("knnK"), kLabel = document.getElementById("knnKLabel");
+    var showBayes = document.getElementById("knnBayes"), stats = document.getElementById("knnStats");
+    var seed = 389, D = null, query = null;
+    var W = map.width, H = map.height, sx = W / (XMAX - XMIN), sy = H / (YMAX - YMIN);
+    function px(x) { return (x - XMIN) * sx; }
+    function py(y) { return (YMAX - y) * sy; }
+    function css(v) { return getComputedStyle(document.body).getPropertyValue(v).trim(); }
+    function method() { return document.querySelector('input[name="knnMethod"]:checked').value; }
+    function K() { return parseInt(slider.value, 10); }
+    var BLUE = "#2f6fdf", ORANGE = "#e8890c", PURPLE = "#8b3fd1";
+
+    function regen() { D = build(seed); query = null; draw(); }
+
+    function draw() {
+      var k = K(), m = method(); kLabel.textContent = k;
+      var img = octx.createImageData(COLS, ROWS);
+      for (var g = 0; g < COLS * ROWS; g++) {
+        var cls = m === "knn" ? (2 * D.cumGrid[g * D.NT + k - 1] > k ? 1 : 0) : m === "lin" ? D.gridLin[g] : D.gridBayes[g];
+        var o = g * 4;
+        if (cls) { img.data[o] = 232; img.data[o + 1] = 137; img.data[o + 2] = 12; img.data[o + 3] = 60; }
+        else { img.data[o] = 47; img.data[o + 1] = 111; img.data[o + 2] = 223; img.data[o + 3] = 52; }
+      }
+      octx.putImageData(img, 0, 0);
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = css("--card"); ctx.fillRect(0, 0, W, H);
+      ctx.imageSmoothingEnabled = false; ctx.drawImage(off, 0, 0, W, H);
+
+      if (showBayes.checked || m === "bayes") {          // frontera de Bayes: celdas vecinas con distinta clase
+        ctx.fillStyle = PURPLE; var cw = W / COLS, ch = H / ROWS;
+        for (var r = 0; r < ROWS; r++) for (var c = 0; c < COLS; c++) {
+          var g2 = r * COLS + c;
+          if (c + 1 < COLS && D.gridBayes[g2] !== D.gridBayes[g2 + 1]) ctx.fillRect((c + 1) * cw - 1, r * ch + 1, 2, 2);
+          if (r + 1 < ROWS && D.gridBayes[g2] !== D.gridBayes[g2 + COLS]) ctx.fillRect(c * cw + 1, (r + 1) * ch - 1, 2, 2);
+        }
+      }
+      if (m === "lin") {                                  // recta  b0 + b1 x + b2 y = 0.5
+        var bt = D.beta; ctx.strokeStyle = css("--fg"); ctx.lineWidth = 1.6; ctx.beginPath();
+        var yA = (0.5 - bt[0] - bt[1] * XMIN) / bt[2], yB = (0.5 - bt[0] - bt[1] * XMAX) / bt[2];
+        ctx.moveTo(px(XMIN), py(yA)); ctx.lineTo(px(XMAX), py(yB)); ctx.stroke();
+      }
+      for (var i = 0; i < D.NT; i++) {
+        ctx.beginPath(); ctx.arc(px(D.tx[i]), py(D.ty[i]), 3.2, 0, 2 * Math.PI);
+        ctx.fillStyle = D.tl[i] ? ORANGE : BLUE; ctx.fill();
+        ctx.lineWidth = 0.8; ctx.strokeStyle = css("--card"); ctx.stroke();
+      }
+      if (query && m === "knn") drawQuery(k);
+
+      var errTr, errTe;
+      if (m === "knn") { var idx = (k - 1) / 2; errTr = D.errTr[idx]; errTe = D.errTe[idx]; }
+      else if (m === "lin") { errTr = D.lin.tr; errTe = D.lin.te; }
+      else { errTr = D.bayes.tr; errTe = D.bayes.te; }
+      var name = m === "knn" ? k + "-NN (df ≈ " + (D.NT / k).toFixed(1) + ")" : m === "lin" ? "Regresión lineal (df = 3)" : "Clasificador de Bayes";
+      stats.innerHTML = "<b>" + name + "</b> · error de entrenamiento <b>" + pct(errTr) + "</b> · error de test <b>" + pct(errTe) +
+        "</b> · tasa de Bayes (test) " + pct(D.bayes.te);
+      drawChart(k, m);
+    }
+    function pct(v) { return (100 * v).toFixed(1) + " %"; }
+
+    function drawQuery(k) {
+      var d = [];
+      for (var i = 0; i < D.NT; i++) { var dx = D.tx[i] - query[0], dy = D.ty[i] - query[1]; d.push([dx * dx + dy * dy, i]); }
+      d.sort(function (a, b) { return a[0] - b[0]; });
+      var R = Math.sqrt(d[k - 1][0]), nOr = 0;
+      ctx.strokeStyle = css("--fg"); ctx.setLineDash([4, 3]); ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.arc(px(query[0]), py(query[1]), R * sx, 0, 2 * Math.PI); ctx.stroke(); ctx.setLineDash([]);
+      ctx.lineWidth = 0.8;
+      for (var j = 0; j < k; j++) {
+        var id = d[j][1]; nOr += D.tl[id];
+        ctx.beginPath(); ctx.moveTo(px(query[0]), py(query[1])); ctx.lineTo(px(D.tx[id]), py(D.ty[id])); ctx.stroke();
+        ctx.beginPath(); ctx.arc(px(D.tx[id]), py(D.ty[id]), 5, 0, 2 * Math.PI); ctx.stroke();
+      }
+      ctx.beginPath(); ctx.arc(px(query[0]), py(query[1]), 5.5, 0, 2 * Math.PI);
+      ctx.fillStyle = css("--fg"); ctx.fill();
+      var yhat = nOr / k, txt = "Ŷ = " + nOr + "/" + k + " = " + yhat.toFixed(2) + " → " + (yhat > 0.5 ? "ORANGE" : "BLUE");
+      ctx.font = "600 13px system-ui, sans-serif"; var tw = ctx.measureText(txt).width;
+      var bx = Math.min(px(query[0]) + 10, W - tw - 14), by = Math.max(py(query[1]) - 26, 4);
+      ctx.fillStyle = css("--card"); ctx.globalAlpha = 0.9; ctx.fillRect(bx, by, tw + 10, 20); ctx.globalAlpha = 1;
+      ctx.fillStyle = css("--fg"); ctx.fillText(txt, bx + 5, by + 14);
+    }
+
+    function drawChart(kCur, m) {
+      var CW = chart.width, CH = chart.height, L = 52, R = 16, T = 26, B = 40;
+      var fg = css("--fg"), muted = css("--muted"), line = css("--line");
+      cctx.clearRect(0, 0, CW, CH); cctx.fillStyle = css("--card"); cctx.fillRect(0, 0, CW, CH);
+      var lmax = Math.log(D.NT);
+      function X(df) { return L + (Math.log(df) / lmax) * (CW - L - R); }
+      var YMAXE = 0.35;
+      function Y(e) { return T + (1 - Math.min(e, YMAXE) / YMAXE) * (CH - T - B); }
+      cctx.font = "11px system-ui, sans-serif"; cctx.lineWidth = 1;
+      for (var e = 0; e <= YMAXE + 1e-9; e += 0.05) {
+        cctx.strokeStyle = line; cctx.beginPath(); cctx.moveTo(L, Y(e)); cctx.lineTo(CW - R, Y(e)); cctx.stroke();
+        cctx.fillStyle = muted; cctx.textAlign = "right"; cctx.fillText(e.toFixed(2), L - 6, Y(e) + 4);
+      }
+      var tickK = [151, 101, 69, 45, 31, 21, 11, 7, 5, 3, 1];
+      cctx.textAlign = "center";
+      tickK.forEach(function (k) {
+        var x = X(D.NT / k);
+        cctx.fillStyle = muted; cctx.fillText(k, x, CH - B + 15);
+        cctx.fillText(Math.round(D.NT / k), x, T - 8);
+      });
+      cctx.fillStyle = fg; cctx.fillText("k — número de vecinos", (L + CW - R) / 2, CH - 6);
+      cctx.textAlign = "left"; cctx.fillText("df = N/k", L, 11);
+      function curve(arr, color) {
+        cctx.strokeStyle = color; cctx.lineWidth = 2; cctx.beginPath();
+        for (var i = 0; i < D.ks.length; i++) { var x = X(D.NT / D.ks[i]), y = Y(arr[i]); i ? cctx.lineTo(x, y) : cctx.moveTo(x, y); }
+        cctx.stroke();
+      }
+      cctx.setLineDash([6, 4]); cctx.strokeStyle = PURPLE; cctx.lineWidth = 1.5;
+      cctx.beginPath(); cctx.moveTo(L, Y(D.bayes.te)); cctx.lineTo(CW - R, Y(D.bayes.te)); cctx.stroke(); cctx.setLineDash([]);
+      curve(D.errTr, BLUE); curve(D.errTe, ORANGE);
+      [[D.lin.tr, BLUE], [D.lin.te, ORANGE]].forEach(function (s) {
+        cctx.fillStyle = s[1]; cctx.fillRect(X(3) - 5, Y(s[0]) - 5, 10, 10);
+        cctx.strokeStyle = fg; cctx.lineWidth = 1; cctx.strokeRect(X(3) - 5, Y(s[0]) - 5, 10, 10);
+      });
+      if (m === "knn") {
+        var xc = X(D.NT / kCur); cctx.strokeStyle = fg; cctx.lineWidth = 1; cctx.setLineDash([2, 3]);
+        cctx.beginPath(); cctx.moveTo(xc, T); cctx.lineTo(xc, CH - B); cctx.stroke(); cctx.setLineDash([]);
+      }
+      var lx = CW - R - 150, ly = T + 8;
+      [["entrenamiento", BLUE], ["test", ORANGE], ["Bayes", PURPLE]].forEach(function (it, i) {
+        cctx.fillStyle = it[1]; cctx.fillRect(lx, ly + i * 16 - 4, 14, 3);
+        cctx.fillStyle = fg; cctx.textAlign = "left"; cctx.fillText(it[0], lx + 20, ly + i * 16);
+      });
+      cctx.fillStyle = muted; cctx.fillText("■ = regresión lineal (df = 3)", lx, ly + 3 * 16);
+    }
+
+    slider.addEventListener("input", draw);
+    showBayes.addEventListener("change", draw);
+    document.querySelectorAll('input[name="knnMethod"]').forEach(function (r) { r.addEventListener("change", draw); });
+    document.getElementById("knnNew").addEventListener("click", function () { seed++; regen(); });
+    document.getElementById("knnClear").addEventListener("click", function () { query = null; draw(); });
+    map.addEventListener("click", function (ev) {
+      var rect = map.getBoundingClientRect();
+      var cx = (ev.clientX - rect.left) * (W / rect.width), cy = (ev.clientY - rect.top) * (H / rect.height);
+      query = [XMIN + cx / sx, YMAX - cy / sy];
+      if (method() !== "knn") document.querySelector('input[name="knnMethod"][value="knn"]').checked = true;
+      draw();
+    });
+    if (window.matchMedia) window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", draw);
+    regen();
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
+})();
+</script>
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    if (window.renderMathInElement) {
+      renderMathInElement(document.body, {
+        delimiters: [
+          { left: "\\[", right: "\\]", display: true },
+          { left: "\\(", right: "\\)", display: false }
+        ],
+        macros: {
+          "\\mX": "\\mathbf{X}", "\\mS": "\\mathbf{S}", "\\mH": "\\mathbf{H}", "\\mI": "\\mathbf{I}",
+          "\\mA": "\\mathbf{A}", "\\mB": "\\mathbf{B}", "\\vy": "\\mathbf{y}"
+        },
+        throwOnError: false
+      });
+    }
+
+    // Curva e_p(r) = r^(1/p)
+    (function () {
+      var svg = document.getElementById("curseSvg"); if (!svg) return;
+      var L = 44, R = 70, T = 12, B = 34, W = 420, H = 260, ns = "http://www.w3.org/2000/svg";
+      function X(r) { return L + r / 0.6 * (W - L - R); }
+      function Y(e) { return T + (1 - e) * (H - T - B); }
+      function el(tag, at, txt) { var e = document.createElementNS(ns, tag); for (var k in at) e.setAttribute(k, at[k]); if (txt) e.textContent = txt; svg.appendChild(e); return e; }
+      [0, 0.2, 0.4, 0.6, 0.8, 1].forEach(function (e) {
+        el("line", { x1: L, x2: W - R, y1: Y(e), y2: Y(e), style: "stroke:var(--line)" });
+        el("text", { x: L - 6, y: Y(e) + 4, "font-size": 11, "text-anchor": "end", style: "fill:var(--muted)" }, e.toFixed(1));
+      });
+      [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6].forEach(function (r) {
+        el("text", { x: X(r), y: H - B + 15, "font-size": 11, "text-anchor": "middle", style: "fill:var(--muted)" }, r.toFixed(1));
+      });
+      el("text", { x: (L + W - R) / 2, y: H - 4, "font-size": 12, "text-anchor": "middle", style: "fill:var(--fg)" }, "fracción de volumen (datos) r");
+      el("text", { x: 12, y: T + 4, "font-size": 12, style: "fill:var(--fg)" }, "lado");
+      var colors = { 1: "#2f6fdf", 2: "#0f9d76", 3: "#e8890c", 10: "#c2410c" };
+      [1, 2, 3, 10].forEach(function (p) {
+        var d = "";
+        for (var i = 0; i <= 120; i++) { var r = 0.6 * i / 120; d += (i ? "L" : "M") + X(r).toFixed(1) + "," + Y(Math.pow(r, 1 / p)).toFixed(1); }
+        el("path", { d: d, fill: "none", stroke: colors[p], "stroke-width": 2 });
+        el("text", { x: W - R + 6, y: Y(Math.pow(0.6, 1 / p)) + 4, "font-size": 12, fill: colors[p], "font-weight": 600 }, "p = " + p);
+      });
+      el("line", { x1: X(0.1), x2: X(0.1), y1: Y(0), y2: Y(Math.pow(0.1, 0.1)), style: "stroke:var(--muted)", "stroke-dasharray": "3 3" });
+      el("circle", { cx: X(0.1), cy: Y(Math.pow(0.1, 0.1)), r: 3.5, fill: colors[10] });
+    })();
+
+    // Abrir el desplegable al que apunta un enlace o un #hash
+    function openTarget(hash) {
+      if (!hash) return;
+      var el = document.getElementById(decodeURIComponent(hash.slice(1)));
+      if (el && el.tagName === "DETAILS") {
+        el.open = true; el.classList.add("flash");
+        setTimeout(function () { el.classList.remove("flash"); }, 1600);
+      }
+    }
+    openTarget(location.hash);
+    window.addEventListener("hashchange", function () { openTarget(location.hash); });
+
+    var all = function () { return document.querySelectorAll("#herramientas ~ details"); };
+    document.getElementById("openAll").addEventListener("click", function () { all().forEach(function (d) { d.open = true; }); });
+    document.getElementById("closeAll").addEventListener("click", function () { all().forEach(function (d) { d.open = false; }); });
+
+    // Pantallas táctiles (sin hover): tocar un paso abre/cierra su anotación
+    if (window.matchMedia("(hover: none)").matches) {
+      document.addEventListener("click", function (ev) {
+        if (ev.target.closest(".anno a")) return;
+        var step = ev.target.closest(".step");
+        document.querySelectorAll(".step.touch-open").forEach(function (s) { if (s !== step) s.classList.remove("touch-open"); });
+        if (step && !ev.target.closest(".anno")) step.classList.toggle("touch-open");
+      });
+    }
+
+    // Botón flotante: anotaciones al pasar el mouse / siempre visibles (se recuerda la elección)
+    var tgl = document.getElementById("annoToggle");
+    function setAll(on) {
+      document.body.classList.toggle("anno-all", on);
+      tgl.setAttribute("aria-pressed", on ? "true" : "false");
+      tgl.textContent = on ? "Anotaciones: siempre visibles" : "Anotaciones: al pasar el mouse";
+      try { localStorage.setItem("apuntes-anno-all", on ? "1" : "0"); } catch (e) {}
+    }
+    var saved = null;
+    try { saved = localStorage.getItem("apuntes-anno-all"); } catch (e) {}
+    setAll(saved === "1");
+    tgl.addEventListener("click", function () { setAll(!document.body.classList.contains("anno-all")); });
+
+    window.addEventListener("beforeprint", function () { document.querySelectorAll("details").forEach(function (d) { d.open = true; }); });
+  });
+</script>
+</body>
+</html>
